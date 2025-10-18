@@ -116,9 +116,8 @@
 }
 
 ::-webkit-scrollbar {
- scrollbar-width: thin
+  scrollbar-width: thin;
 }
-
 
 @layer base {
   * {
@@ -127,4 +126,34 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Performance optimizations for smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+* {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Optimize scrolling performance */
+main {
+  -webkit-overflow-scrolling: touch;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  perspective: 1000px;
+}
+
+/* GPU acceleration for smooth animations */
+.transition-all,
+.animate-spin {
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+/* Optimize grid rendering */
+[class*="grid"] {
+  contain: layout style paint;
 }

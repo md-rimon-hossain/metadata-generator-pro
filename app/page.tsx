@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import Image from "next/image";
 import { FileUpload } from "@/components/file-upload";
 import { Button } from "@/components/ui/button";
@@ -148,6 +148,12 @@ export default function Home() {
   const [prohibitedWords, setProhibitedWords] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
+  // Memoize completed count to prevent recalculation
+  const completedCount = useMemo(
+    () => results.filter((r) => r.status === "completed").length,
+    [results]
+  );
+
   useEffect(() => {
     const savedApiKey = localStorage.getItem("gemini_api_key");
     const savedTheme = localStorage.getItem("app_theme") as "light" | "dark";
@@ -166,10 +172,10 @@ export default function Home() {
         document.documentElement.classList.remove("dark");
       }
     } else {
-      // Default to dark mode
-      setTheme("dark");
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("app_theme", "dark");
+      // Default to light mode
+      setTheme("light");
+      document.documentElement.classList.add("light");
+      localStorage.setItem("app_theme", "light");
     }
 
     if (welcomeSeen) {
@@ -257,85 +263,167 @@ export default function Home() {
     setApiKeyError("");
 
     try {
-      const BATCH_SIZE = 10;
+      const BATCH_SIZE = 20; // Optimal: 20 images per batch (2 calls for 40 images)
+      const MAX_RETRIES = 2; // Retry failed batches up to 2 times
+      const DELAY_BETWEEN_BATCHES = 1000; // 1 second delay to avoid rate limits
+
       const totalBatchCount = Math.ceil(images.length / BATCH_SIZE);
+      let successfulBatches = 0;
 
       for (let batchIndex = 0; batchIndex < totalBatchCount; batchIndex++) {
         const batchStart = batchIndex * BATCH_SIZE;
         const batchEnd = Math.min(batchStart + BATCH_SIZE, images.length);
         const batchImages = images.slice(batchStart, batchEnd);
 
+        // Convert images to base64 with error handling
         const imageDataPromises = batchImages.map((file) => {
           return new Promise<{ imageBase64: string; fileName: string }>(
-            (resolve) => {
+            (resolve, reject) => {
               const reader = new FileReader();
               reader.onload = (e) => {
-                const base64 = (e.target?.result as string).split(",")[1];
-                resolve({ imageBase64: base64, fileName: file.name });
+                try {
+                  const base64 = (e.target?.result as string).split(",")[1];
+                  resolve({ imageBase64: base64, fileName: file.name });
+                } catch (error) {
+                  reject(new Error(`Failed to read ${file.name}`));
+                }
               };
+              reader.onerror = () =>
+                reject(new Error(`Failed to read ${file.name}`));
               reader.readAsDataURL(file);
             }
           );
         });
 
-        const imageData = await Promise.all(imageDataPromises);
-
+        let imageData;
         try {
-          const response = await fetch("/api/generate-metadata", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-API-Key": apiKey.trim(),
-            },
-            body: JSON.stringify({
-              images: imageData,
-              platform: selectedPlatform,
-              titleMinWords: minTitleWords,
-              titleMaxWords: maxTitleWords,
-              keywordCount: Math.floor((minKeywords + maxKeywords) / 2),
-            }),
-          });
-
-          const data = await response.json();
-          console.log(data);
-
-          if (data.success && data.results) {
-            setResults((prev) =>
-              prev.map((result) => {
-                const matchedResult = data.results.find(
-                  (r: any) => r.fileName === result.file
-                );
-                if (matchedResult) {
-                  return {
-                    ...result,
-                    title: matchedResult.title,
-                    keywords: matchedResult.keywords,
-                    description: matchedResult.description || "",
-                    status: "completed" as const,
-                  };
-                }
-                return result;
-              })
-            );
-          } else if (data.error?.includes("API key")) {
-            setApiKeyError(
-              "Invalid API key. Please check your Gemini API key."
-            );
-          }
+          imageData = await Promise.all(imageDataPromises);
         } catch (error) {
-          console.error("Error processing batch:", error);
+          console.error("Error reading images:", error);
+          continue; // Skip this batch if image reading fails
         }
 
+        // Retry logic for API calls
+        let retryCount = 0;
+        let batchSuccess = false;
+
+        while (retryCount <= MAX_RETRIES && !batchSuccess) {
+          try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 60000); // 60s timeout
+
+            const response = await fetch("/api/generate-metadata", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-API-Key": apiKey.trim(),
+              },
+              body: JSON.stringify({
+                images: imageData,
+                platform: selectedPlatform,
+                titleMinWords: minTitleWords,
+                titleMaxWords: maxTitleWords,
+                keywordCount: Math.floor((minKeywords + maxKeywords) / 2),
+              }),
+              signal: controller.signal,
+            });
+
+            clearTimeout(timeoutId);
+
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            console.log(
+              `Batch ${batchIndex + 1}/${totalBatchCount} completed:`,
+              data
+            );
+
+            if (data.success && data.results) {
+              setResults((prev) =>
+                prev.map((result) => {
+                  const matchedResult = data.results.find(
+                    (r: any) => r.fileName === result.file
+                  );
+                  if (matchedResult) {
+                    return {
+                      ...result,
+                      title: matchedResult.title,
+                      keywords: matchedResult.keywords,
+                      description: matchedResult.description || "",
+                      status: "completed" as const,
+                    };
+                  }
+                  return result;
+                })
+              );
+              batchSuccess = true;
+              successfulBatches++;
+            } else if (data.error?.includes("API key")) {
+              setApiKeyError(
+                "Invalid API key. Please check your Gemini API key."
+              );
+              throw new Error("Invalid API key");
+            } else {
+              throw new Error(data.error || "Unknown error");
+            }
+          } catch (error: any) {
+            console.error(
+              `Batch ${batchIndex + 1} attempt ${retryCount + 1} failed:`,
+              error
+            );
+
+            if (error.name === "AbortError") {
+              setApiKeyError("Request timeout. Please try again.");
+            } else if (error.message?.includes("rate limit")) {
+              setApiKeyError("Rate limit exceeded. Please wait a moment.");
+              await new Promise((resolve) => setTimeout(resolve, 5000)); // Wait 5s on rate limit
+            }
+
+            retryCount++;
+
+            if (retryCount <= MAX_RETRIES) {
+              console.log(`Retrying batch ${batchIndex + 1}...`);
+              await new Promise((resolve) => setTimeout(resolve, 2000)); // Wait 2s before retry
+            }
+          }
+        }
+
+        if (!batchSuccess) {
+          console.warn(
+            `Batch ${batchIndex + 1} failed after ${MAX_RETRIES} retries`
+          );
+        }
+
+        // Update progress
         const processedCount = batchEnd;
         setProgress((processedCount / images.length) * 100);
+
+        // Add delay between batches to avoid rate limiting (except for last batch)
+        if (batchIndex < totalBatchCount - 1) {
+          await new Promise((resolve) =>
+            setTimeout(resolve, DELAY_BETWEEN_BATCHES)
+          );
+        }
       }
 
-      // Show completion alert and play sound
+      // Show completion alert with success rate
       setShowCompletionAlert(true);
       if (audioRef.current) {
         audioRef.current.play().catch(console.error);
       }
+
+      if (successfulBatches < totalBatchCount) {
+        console.warn(
+          `Completed with ${successfulBatches}/${totalBatchCount} successful batches`
+        );
+      }
+
       setTimeout(() => setShowCompletionAlert(false), 5000);
+    } catch (error) {
+      console.error("Fatal error during processing:", error);
+      setApiKeyError("An unexpected error occurred. Please try again.");
     } finally {
       setIsProcessing(false);
     }
@@ -371,8 +459,6 @@ export default function Home() {
   const removeResult = (index: number) => {
     setResults((prev) => prev.filter((_, i) => i !== index));
   };
-
-  const completedCount = results.filter((r) => r.status === "completed").length;
 
   const dismissWelcome = () => {
     setShowWelcome(false);
@@ -1039,7 +1125,10 @@ export default function Home() {
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 overflow-y-auto bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 transition-all duration-500">
+        <main
+          className="flex-1 overflow-y-auto bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 transition-all duration-500 overflow-x-hidden"
+          style={{ scrollBehavior: "smooth", willChange: "scroll-position" }}
+        >
           <div className="p-8 space-y-8">
             {/* Platforms Section */}
             <div className="space-y-4 w-full flex-col items-center justify-center">
@@ -1271,15 +1360,22 @@ export default function Home() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div
+                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+                    style={{ contentVisibility: "auto" }}
+                  >
                     {results.map((result, index) => (
                       <div
-                        key={index}
+                        key={`${result.file}-${index}`}
                         className={`rounded-xl border-2 overflow-hidden transition-all duration-300 shadow-lg hover:shadow-xl ${
                           result.status === "completed"
                             ? "border-green-300 dark:border-green-800/50 bg-white dark:bg-slate-900/50"
                             : "border-blue-300 dark:border-blue-800/50 bg-white dark:bg-slate-900/50"
                         }`}
+                        style={{
+                          contentVisibility: "auto",
+                          containIntrinsicSize: "400px",
+                        }}
                       >
                         {/* Image */}
                         <div className="relative aspect-video bg-gradient-to-br from-gray-200 to-gray-300 dark:from-slate-800 dark:to-slate-700 overflow-hidden">
@@ -1288,7 +1384,12 @@ export default function Home() {
                               src={result.imageUrl}
                               alt={result.file}
                               fill
-                              className="object-cover"
+                              loading="lazy"
+                              quality={75}
+                              className="object-cover will-change-transform"
+                              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                              placeholder="blur"
+                              blurDataURL="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI2UwZTBlMCIvPjwvc3ZnPg=="
                             />
                           )}
                           {result.status === "completed" && (
