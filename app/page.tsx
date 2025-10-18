@@ -132,6 +132,7 @@ export default function Home() {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [exportFormat, setExportFormat] = useState<string>("");
   const [showCompletionAlert, setShowCompletionAlert] = useState(false);
+  const [showApiModal, setShowApiModal] = useState(false);
 
   // Advanced Settings
   const [minTitleWords, setMinTitleWords] = useState(7);
@@ -397,6 +398,125 @@ export default function Home() {
         </div>
       )}
 
+      {/* API Configuration Modal */}
+      {showApiModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full border border-gray-200 dark:border-slate-700">
+            {/* Header */}
+            <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-purple-600 p-5 text-white rounded-t-2xl">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur">
+                    <Key className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold">API Configuration</h2>
+                    <p className="text-xs text-blue-100">
+                      Configure your Google Gemini API key
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShowApiModal(false)}
+                  className="w-8 h-8 hover:bg-white/20 rounded-lg transition flex items-center justify-center"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className="p-6 space-y-5">
+              {/* API Key Status */}
+              {apiKeyValidated && (
+                <div className="flex items-center gap-3 p-4 rounded-xl bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 border-2 border-green-200 dark:border-green-800/40">
+                  <div className="w-10 h-10 rounded-full bg-green-500 flex items-center justify-center">
+                    <CheckCircle2 className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-green-700 dark:text-green-400">
+                      API Key Active
+                    </p>
+                    <p className="text-xs text-green-600 dark:text-green-500">
+                      Your API key is validated and ready to use
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* API Key Input */}
+              <div className="space-y-3">
+                <Label className="text-sm font-bold text-gray-800 dark:text-slate-200 flex items-center gap-2">
+                  <Key className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  Google Gemini API Key
+                </Label>
+                <div className="relative">
+                  <Input
+                    type={showApiKey ? "text" : "password"}
+                    placeholder="Enter your Gemini API key"
+                    value={apiKey}
+                    onChange={(e) => handleApiKeyChange(e.target.value)}
+                    className="h-12 pl-4 pr-12 bg-white dark:bg-slate-900/90 border-2 border-gray-300 dark:border-slate-600 text-sm text-gray-900 dark:text-slate-200 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 rounded-xl shadow-sm transition-all duration-200"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowApiKey(!showApiKey)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-200 hover:scale-110 p-1.5 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                  >
+                    {showApiKey ? (
+                      <EyeOff className="w-5 h-5" />
+                    ) : (
+                      <Eye className="w-5 h-5" />
+                    )}
+                  </button>
+                </div>
+                {apiKeyError && (
+                  <div className="p-3 rounded-xl bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/25 dark:to-orange-900/25 border-2 border-red-200 dark:border-red-800/40">
+                    <p className="text-xs text-red-700 dark:text-red-400 flex items-center gap-2 font-semibold">
+                      <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                      {apiKeyError}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Info Box */}
+              <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/30">
+                <p className="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
+                  <strong className="font-bold">Need an API key?</strong> Click
+                  the button below to get a free Google Gemini API key. Your key
+                  is stored securely in your browser and never sent to our
+                  servers.
+                </p>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3">
+                <Button
+                  onClick={() =>
+                    window.open(
+                      "https://aistudio.google.com/app/apikey",
+                      "_blank"
+                    )
+                  }
+                  variant="outline"
+                  className="flex-1 h-11 text-sm font-bold bg-gradient-to-r from-blue-50 to-purple-50 dark:from-slate-800 dark:to-slate-800 border-2 border-blue-300 dark:border-slate-600 text-blue-700 dark:text-blue-400 hover:bg-gradient-to-r hover:from-blue-100 hover:to-purple-100 dark:hover:from-slate-700 dark:hover:to-slate-700 transition-all duration-200 shadow-md hover:shadow-lg rounded-xl"
+                >
+                  <Key className="w-4 h-4 mr-2" />
+                  Get API Key
+                </Button>
+                <Button
+                  onClick={() => setShowApiModal(false)}
+                  className="flex-1 h-11 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold shadow-lg text-sm rounded-xl"
+                >
+                  Done
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Welcome Guide Modal */}
       {showWelcome && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -628,6 +748,18 @@ export default function Home() {
             <Button
               variant="ghost"
               size="sm"
+              onClick={() => setShowApiModal(true)}
+              className="text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800 relative"
+              title="API Configuration"
+            >
+              <Settings className="w-4 h-4" />
+              {apiKeyValidated && (
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white dark:border-slate-900" />
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setShowWelcome(true)}
               className="text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800"
               title="Show Guide"
@@ -655,85 +787,28 @@ export default function Home() {
         <aside
           className={`${
             sidebarOpen ? "w-full" : "w-0"
-          } lg:w-80 bg-gradient-to-b from-white via-blue-50/20 to-purple-50/20 dark:from-slate-900 dark:via-slate-900/95 dark:to-slate-900 border-r-2 border-gray-200/80 dark:border-slate-800/80 overflow-y-auto transition-all duration-300 flex flex-col shadow-xl shadow-black/5 custom-scrollbar`}
+          } lg:w-80 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 overflow-y-auto transition-all duration-300 flex flex-col shadow-sm custom-scrollbar`}
         >
-          <div className="p-6 space-y-6 flex-1">
-            {/* API Key Section */}
-            <div className="space-y-3 p-5 rounded-2xl bg-gradient-to-br from-blue-500/5 via-purple-500/5 to-pink-500/5 dark:from-blue-500/10 dark:via-purple-500/10 dark:to-pink-500/10 border-2 border-blue-200/60 dark:border-slate-700/60 shadow-lg shadow-blue-500/5 dark:shadow-blue-500/10 backdrop-blur-sm">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-bold text-gray-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center shadow-md shadow-blue-500/20">
-                    <Key className="w-3.5 h-3.5 text-white" />
-                  </div>
-                  API Configuration
-                </Label>
-                {apiKeyValidated && (
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-green-500/15 to-emerald-500/15 border-2 border-green-500/30 dark:border-green-500/25 shadow-sm">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-green-600 dark:text-green-400" />
-                    <span className="text-[10px] font-extrabold text-green-700 dark:text-green-400 uppercase tracking-wide">
-                      Active
-                    </span>
-                  </div>
-                )}
-              </div>
-              <div className="relative group">
-                <Input
-                  type={showApiKey ? "text" : "password"}
-                  placeholder="Enter your Gemini API key"
-                  value={apiKey}
-                  onChange={(e) => handleApiKeyChange(e.target.value)}
-                  className="h-11 pl-4 pr-11 bg-white dark:bg-slate-900/90 border-2 border-gray-300 dark:border-slate-600 text-xs text-gray-900 dark:text-slate-200 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 rounded-xl shadow-inner transition-all duration-200"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowApiKey(!showApiKey)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-200 hover:scale-110 p-1 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                >
-                  {showApiKey ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-              {apiKeyError && (
-                <div className="p-2.5 rounded-xl bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/25 dark:to-orange-900/25 border-2 border-red-200 dark:border-red-800/40 shadow-sm">
-                  <p className="text-xs text-red-700 dark:text-red-400 flex items-center gap-2 font-semibold">
-                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                    {apiKeyError}
-                  </p>
-                </div>
-              )}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => window.open("https://ai.google.dev", "_blank")}
-                className="w-full h-10 text-xs font-bold bg-gradient-to-r from-blue-50 to-purple-50 dark:from-slate-800 dark:to-slate-800 border-2 border-blue-300 dark:border-slate-600 text-blue-700 dark:text-blue-400 hover:bg-gradient-to-r hover:from-blue-100 hover:to-purple-100 dark:hover:from-slate-700 dark:hover:to-slate-700 transition-all duration-200 shadow-md hover:shadow-lg hover:scale-[1.02] rounded-xl"
-              >
-                <Key className="w-4 h-4 mr-2" />
-                Get Free API Key
-              </Button>
-            </div>
-
+          <div className="space-y-3 flex-1 p-4">
             {/* Metadata Customization */}
-            <div className="space-y-4 p-5 rounded-2xl bg-gradient-to-br from-slate-50/80 to-gray-50/80 dark:from-slate-800/50 dark:to-slate-800/30 border-2 border-gray-200/80 dark:border-slate-700/80 shadow-lg shadow-black/5 backdrop-blur-sm">
+            <div className="space-y-2 p-3 rounded-lg bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 shadow-sm">
               <div className="flex items-center gap-2 pb-2 border-b border-gray-200 dark:border-slate-700">
-                <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-md shadow-purple-500/20">
-                  <Sliders className="w-3.5 h-3.5 text-white" />
+                <div className="w-5 h-5 rounded-lg bg-purple-600 flex items-center justify-center shadow-sm">
+                  <Sliders className="w-3 h-3 text-white" />
                 </div>
-                <h3 className="text-xs font-bold text-gray-800 dark:text-slate-200 uppercase tracking-wider">
-                  Content Parameters
+                <h3 className="text-xs font-semibold text-gray-800 dark:text-slate-200 uppercase tracking-wide">
+                  Content Params
                 </h3>
               </div>
 
               {/* Min Title Words */}
-              <div className="p-3.5 rounded-xl bg-gradient-to-br from-white to-blue-50/30 dark:from-slate-900/70 dark:to-slate-900/50 border border-blue-200/40 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-all duration-200">
-                <div className="flex items-center justify-between mb-2.5">
-                  <Label className="text-xs text-gray-700 dark:text-slate-300 flex items-center gap-1.5 font-semibold">
-                    <div className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-blue-500 to-cyan-500"></div>
-                    Min Title Words
+              <div className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 shadow-sm">
+                <div className="flex items-center justify-between mb-1">
+                  <Label className="text-xs text-gray-700 dark:text-slate-300 flex items-center gap-1 font-medium select-none">
+                    <div className="w-1 h-1 rounded-full bg-blue-600"></div>
+                    Min Title
                   </Label>
-                  <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-gradient-to-r from-blue-500/15 to-cyan-500/15 text-blue-700 dark:text-blue-400 border-2 border-blue-500/25 shadow-sm">
+                  <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 select-none">
                     {minTitleWords}
                   </span>
                 </div>
@@ -742,19 +817,24 @@ export default function Home() {
                   min="1"
                   max="20"
                   value={minTitleWords}
-                  onChange={(e) => setMinTitleWords(Number(e.target.value))}
-                  className="w-full h-2.5 bg-gradient-to-r from-gray-200 to-blue-200 dark:from-slate-700 dark:to-slate-600 rounded-full appearance-none cursor-pointer accent-blue-600 shadow-inner"
+                  onInput={(e) =>
+                    setMinTitleWords(
+                      Number((e.target as HTMLInputElement).value)
+                    )
+                  }
+                  className="w-full h-1.5 bg-gray-200 dark:bg-slate-700 rounded-full appearance-none cursor-grab active:cursor-grabbing accent-blue-600"
+                  style={{ pointerEvents: "auto" }}
                 />
               </div>
 
               {/* Max Title Words */}
-              <div className="p-3.5 rounded-xl bg-gradient-to-br from-white to-blue-50/30 dark:from-slate-900/70 dark:to-slate-900/50 border border-blue-200/40 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-all duration-200">
-                <div className="flex items-center justify-between mb-2.5">
-                  <Label className="text-xs text-gray-700 dark:text-slate-300 flex items-center gap-1.5 font-semibold">
-                    <div className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-blue-500 to-cyan-500"></div>
-                    Max Title Words
+              <div className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 shadow-sm">
+                <div className="flex items-center justify-between mb-1">
+                  <Label className="text-xs text-gray-700 dark:text-slate-300 flex items-center gap-1 font-medium select-none">
+                    <div className="w-1 h-1 rounded-full bg-blue-600"></div>
+                    Max Title
                   </Label>
-                  <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-gradient-to-r from-blue-500/15 to-cyan-500/15 text-blue-700 dark:text-blue-400 border-2 border-blue-500/25 shadow-sm">
+                  <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 select-none">
                     {maxTitleWords}
                   </span>
                 </div>
@@ -763,19 +843,24 @@ export default function Home() {
                   min="1"
                   max="20"
                   value={maxTitleWords}
-                  onChange={(e) => setMaxTitleWords(Number(e.target.value))}
-                  className="w-full h-2.5 bg-gradient-to-r from-gray-200 to-blue-200 dark:from-slate-700 dark:to-slate-600 rounded-full appearance-none cursor-pointer accent-blue-600 shadow-inner"
+                  onInput={(e) =>
+                    setMaxTitleWords(
+                      Number((e.target as HTMLInputElement).value)
+                    )
+                  }
+                  className="w-full h-1.5 bg-gray-200 dark:bg-slate-700 rounded-full appearance-none cursor-grab active:cursor-grabbing accent-blue-600"
+                  style={{ pointerEvents: "auto" }}
                 />
               </div>
 
               {/* Min Keywords */}
-              <div className="p-3.5 rounded-xl bg-gradient-to-br from-white to-purple-50/30 dark:from-slate-900/70 dark:to-slate-900/50 border border-purple-200/40 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-all duration-200">
-                <div className="flex items-center justify-between mb-2.5">
-                  <Label className="text-xs text-gray-700 dark:text-slate-300 flex items-center gap-1.5 font-semibold">
-                    <div className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-purple-500 to-pink-500"></div>
+              <div className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 shadow-sm">
+                <div className="flex items-center justify-between mb-1">
+                  <Label className="text-xs text-gray-700 dark:text-slate-300 flex items-center gap-1 font-medium select-none">
+                    <div className="w-1 h-1 rounded-full bg-purple-600"></div>
                     Min Keywords
                   </Label>
-                  <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-gradient-to-r from-purple-500/15 to-pink-500/15 text-purple-700 dark:text-purple-400 border-2 border-purple-500/25 shadow-sm">
+                  <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 select-none">
                     {minKeywords}
                   </span>
                 </div>
@@ -784,19 +869,22 @@ export default function Home() {
                   min="1"
                   max="50"
                   value={minKeywords}
-                  onChange={(e) => setMinKeywords(Number(e.target.value))}
-                  className="w-full h-2.5 bg-gradient-to-r from-gray-200 to-purple-200 dark:from-slate-700 dark:to-slate-600 rounded-full appearance-none cursor-pointer accent-purple-600 shadow-inner"
+                  onInput={(e) =>
+                    setMinKeywords(Number((e.target as HTMLInputElement).value))
+                  }
+                  className="w-full h-1.5 bg-gray-200 dark:bg-slate-700 rounded-full appearance-none cursor-grab active:cursor-grabbing accent-purple-600"
+                  style={{ pointerEvents: "auto" }}
                 />
               </div>
 
               {/* Max Keywords */}
-              <div className="p-3.5 rounded-xl bg-gradient-to-br from-white to-purple-50/30 dark:from-slate-900/70 dark:to-slate-900/50 border border-purple-200/40 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-all duration-200">
-                <div className="flex items-center justify-between mb-2.5">
-                  <Label className="text-xs text-gray-700 dark:text-slate-300 flex items-center gap-1.5 font-semibold">
-                    <div className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-purple-500 to-pink-500"></div>
+              <div className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 shadow-sm">
+                <div className="flex items-center justify-between mb-1">
+                  <Label className="text-xs text-gray-700 dark:text-slate-300 flex items-center gap-1 font-medium select-none">
+                    <div className="w-1 h-1 rounded-full bg-purple-600"></div>
                     Max Keywords
                   </Label>
-                  <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-gradient-to-r from-purple-500/15 to-pink-500/15 text-purple-700 dark:text-purple-400 border-2 border-purple-500/25 shadow-sm">
+                  <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 select-none">
                     {maxKeywords}
                   </span>
                 </div>
@@ -805,19 +893,22 @@ export default function Home() {
                   min="1"
                   max="50"
                   value={maxKeywords}
-                  onChange={(e) => setMaxKeywords(Number(e.target.value))}
-                  className="w-full h-2.5 bg-gradient-to-r from-gray-200 to-purple-200 dark:from-slate-700 dark:to-slate-600 rounded-full appearance-none cursor-pointer accent-purple-600 shadow-inner"
+                  onInput={(e) =>
+                    setMaxKeywords(Number((e.target as HTMLInputElement).value))
+                  }
+                  className="w-full h-1.5 bg-gray-200 dark:bg-slate-700 rounded-full appearance-none cursor-grab active:cursor-grabbing accent-purple-600"
+                  style={{ pointerEvents: "auto" }}
                 />
               </div>
 
               {/* Min Description Words */}
-              <div className="p-3.5 rounded-xl bg-gradient-to-br from-white to-green-50/30 dark:from-slate-900/70 dark:to-slate-900/50 border border-green-200/40 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-all duration-200">
-                <div className="flex items-center justify-between mb-2.5">
-                  <Label className="text-xs text-gray-700 dark:text-slate-300 flex items-center gap-1.5 font-semibold">
-                    <div className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-green-500 to-emerald-500"></div>
-                    Min Description
+              <div className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 shadow-sm">
+                <div className="flex items-center justify-between mb-1">
+                  <Label className="text-xs text-gray-700 dark:text-slate-300 flex items-center gap-1 font-medium select-none">
+                    <div className="w-1 h-1 rounded-full bg-green-600"></div>
+                    Min Desc
                   </Label>
-                  <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-gradient-to-r from-green-500/15 to-emerald-500/15 text-green-700 dark:text-green-400 border-2 border-green-500/25 shadow-sm">
+                  <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 select-none">
                     {minDescWords}
                   </span>
                 </div>
@@ -826,19 +917,24 @@ export default function Home() {
                   min="1"
                   max="30"
                   value={minDescWords}
-                  onChange={(e) => setMinDescWords(Number(e.target.value))}
-                  className="w-full h-2.5 bg-gradient-to-r from-gray-200 to-green-200 dark:from-slate-700 dark:to-slate-600 rounded-full appearance-none cursor-pointer accent-green-600 shadow-inner"
+                  onInput={(e) =>
+                    setMinDescWords(
+                      Number((e.target as HTMLInputElement).value)
+                    )
+                  }
+                  className="w-full h-1.5 bg-gray-200 dark:bg-slate-700 rounded-full appearance-none cursor-grab active:cursor-grabbing accent-green-600"
+                  style={{ pointerEvents: "auto" }}
                 />
               </div>
 
               {/* Max Description Words */}
-              <div className="p-3.5 rounded-xl bg-gradient-to-br from-white to-green-50/30 dark:from-slate-900/70 dark:to-slate-900/50 border border-green-200/40 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-all duration-200">
-                <div className="flex items-center justify-between mb-2.5">
-                  <Label className="text-xs text-gray-700 dark:text-slate-300 flex items-center gap-1.5 font-semibold">
-                    <div className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-green-500 to-emerald-500"></div>
-                    Max Description
+              <div className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 shadow-sm">
+                <div className="flex items-center justify-between mb-1">
+                  <Label className="text-xs text-gray-700 dark:text-slate-300 flex items-center gap-1 font-medium select-none">
+                    <div className="w-1 h-1 rounded-full bg-green-600"></div>
+                    Max Desc
                   </Label>
-                  <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-gradient-to-r from-green-500/15 to-emerald-500/15 text-green-700 dark:text-green-400 border-2 border-green-500/25 shadow-sm">
+                  <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 select-none">
                     {maxDescWords}
                   </span>
                 </div>
@@ -847,23 +943,28 @@ export default function Home() {
                   min="1"
                   max="30"
                   value={maxDescWords}
-                  onChange={(e) => setMaxDescWords(Number(e.target.value))}
-                  className="w-full h-2.5 bg-gradient-to-r from-gray-200 to-green-200 dark:from-slate-700 dark:to-slate-600 rounded-full appearance-none cursor-pointer accent-green-600 shadow-inner"
+                  onInput={(e) =>
+                    setMaxDescWords(
+                      Number((e.target as HTMLInputElement).value)
+                    )
+                  }
+                  className="w-full h-1.5 bg-gray-200 dark:bg-slate-700 rounded-full appearance-none cursor-grab active:cursor-grabbing accent-green-600"
+                  style={{ pointerEvents: "auto" }}
                 />
               </div>
             </div>
 
             {/* Advanced Settings Toggle */}
-            <div className="pt-4 border-t-2 border-gray-200/80 dark:border-slate-700/80 space-y-3">
+            <div className="pt-2 border-t border-gray-200 dark:border-slate-700 space-y-2">
               <button
                 onClick={() => setShowSettings(!showSettings)}
-                className="flex items-center justify-between w-full px-4 py-3.5 text-xs font-bold text-gray-800 dark:text-slate-200 uppercase tracking-wide hover:bg-gradient-to-r hover:from-gray-100 hover:to-blue-50 dark:hover:from-slate-800 dark:hover:to-slate-800 rounded-xl transition-all duration-200 border-2 border-gray-200/80 dark:border-slate-700/80 shadow-md hover:shadow-lg hover:scale-[1.02] group"
+                className="flex items-center justify-between w-full px-3 py-2 text-xs font-semibold text-gray-800 dark:text-slate-200 uppercase tracking-wide hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-all duration-200 border border-gray-200 dark:border-slate-700 shadow-sm hover:shadow-md group"
               >
-                <span className="flex items-center gap-2.5">
-                  <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center shadow-md shadow-orange-500/20 group-hover:scale-110 transition-transform duration-200">
-                    <Settings className="w-3.5 h-3.5 text-white" />
+                <span className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded-lg bg-orange-600 flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform duration-200">
+                    <Settings className="w-3 h-3 text-white" />
                   </div>
-                  Advanced Options
+                  Advanced
                 </span>
                 <div
                   className={`transform transition-transform duration-200 ${
@@ -871,63 +972,63 @@ export default function Home() {
                   }`}
                 >
                   {showSettings ? (
-                    <ChevronUp className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    <ChevronUp className="w-3.5 h-3.5 text-gray-600 dark:text-slate-400" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-gray-600 dark:text-slate-400" />
+                    <ChevronDown className="w-3.5 h-3.5 text-gray-600 dark:text-slate-400" />
                   )}
                 </div>
               </button>
 
               {showSettings && (
-                <div className="space-y-2.5 p-4 rounded-xl bg-gradient-to-br from-orange-50/50 to-red-50/30 dark:from-orange-900/10 dark:to-red-900/10 border-2 border-orange-200/60 dark:border-slate-700/60 shadow-lg animate-in slide-in-from-top duration-300">
+                <div className="space-y-1.5 p-2 rounded-lg bg-orange-50 dark:bg-slate-800 border border-orange-200 dark:border-slate-700 shadow-sm animate-in slide-in-from-top duration-300">
                   {[
                     {
                       label: "Silhouette Mode",
                       state: silhouetteMode,
                       setter: setSilhouetteMode,
-                      desc: "Detect and describe silhouette images",
+                      desc: "Silhouette images",
                     },
                     {
                       label: "Custom Prompt",
                       state: customPrompt,
                       setter: setCustomPrompt,
-                      desc: "Use custom AI prompting",
+                      desc: "Custom AI prompting",
                     },
                     {
-                      label: "Transparent Background",
+                      label: "Transparent BG",
                       state: transparentBg,
                       setter: setTransparentBg,
-                      desc: "Optimize for transparent images",
+                      desc: "Transparent images",
                     },
                     {
-                      label: "Single Word Keywords",
+                      label: "Single Word",
                       state: singleWordKeywords,
                       setter: setSingleWordKeywords,
-                      desc: "Generate one-word keywords only",
+                      desc: "One-word keywords",
                     },
                     {
-                      label: "Prohibited Words Filter",
+                      label: "Prohibited Filter",
                       state: prohibitedWords,
                       setter: setProhibitedWords,
-                      desc: "Filter out restricted terms",
+                      desc: "Restricted terms",
                     },
                   ].map((option, i) => (
                     <div
                       key={i}
-                      className="flex items-center justify-between p-3.5 rounded-xl bg-white dark:bg-slate-900/70 hover:bg-gradient-to-r hover:from-white hover:to-orange-50/20 dark:hover:from-slate-800 dark:hover:to-slate-800 transition-all duration-200 border border-orange-200/30 dark:border-slate-700/50 shadow-sm hover:shadow-md group"
+                      className="flex items-start justify-between p-2 rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 shadow-sm hover:shadow-md transition-all duration-200 group"
                     >
-                      <div className="flex-1">
-                        <Label className="text-xs text-gray-800 dark:text-slate-200 cursor-pointer font-bold block mb-0.5 group-hover:text-orange-700 dark:group-hover:text-orange-400 transition-colors">
+                      <div className="flex-1 min-w-0">
+                        <Label className="text-xs text-gray-800 dark:text-slate-200 cursor-pointer font-semibold block mb-0.5 group-hover:text-orange-700 dark:group-hover:text-orange-400 transition-colors truncate">
                           {option.label}
                         </Label>
-                        <p className="text-[10px] text-gray-500 dark:text-slate-500 font-medium">
+                        <p className="text-[9px] text-gray-500 dark:text-slate-500 font-medium truncate">
                           {option.desc}
                         </p>
                       </div>
                       <Switch
                         checked={option.state}
                         onCheckedChange={option.setter}
-                        className="ml-3"
+                        className="ml-2 flex-shrink-0"
                       />
                     </div>
                   ))}
@@ -941,7 +1042,7 @@ export default function Home() {
         <main className="flex-1 overflow-y-auto bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 transition-all duration-500">
           <div className="p-8 space-y-8">
             {/* Platforms Section */}
-            <div className="space-y-4">
+            <div className="space-y-4 w-full flex-col items-center justify-center">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
                   <Target className="w-4 h-4 text-white" />
@@ -950,29 +1051,40 @@ export default function Home() {
                   Select Target Platform
                 </h2>
               </div>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex w-full flex-wrap justify-center gap-4">
                 {PLATFORMS.map((platform) => (
                   <button
                     key={platform.id}
                     onClick={() => setSelectedPlatform(platform.id)}
-                    className={`w-24 h-24 rounded-xl p-3 transition-all duration-300 border-2 flex items-center justify-center ${
+                    className={`flex flex-col items-center gap-2 rounded-xl p-3 transition-all duration-300 border-2 ${
                       selectedPlatform === platform.id
                         ? "border-blue-500 bg-blue-50 dark:bg-blue-600/10 scale-105 shadow-lg shadow-blue-500/20"
                         : "border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/50 hover:border-gray-400 dark:hover:border-slate-600 hover:bg-gray-50 dark:hover:bg-slate-700/50"
                     }`}
                     title={platform.name}
                   >
-                    <Image
-                      src={platform.image}
-                      alt={platform.name}
-                      width={80}
-                      height={80}
-                      className={`w-full h-full object-contain transition-all ${
+                    <div className="w-20 h-20 flex items-center justify-center">
+                      <Image
+                        src={platform.image}
+                        alt={platform.name}
+                        width={80}
+                        height={80}
+                        className={`w-full h-full object-contain transition-all ${
+                          selectedPlatform === platform.id
+                            ? "opacity-100"
+                            : "opacity-70 hover:opacity-90"
+                        }`}
+                      />
+                    </div>
+                    <span
+                      className={`text-xs font-bold transition-colors ${
                         selectedPlatform === platform.id
-                          ? "opacity-100"
-                          : "opacity-70 hover:opacity-90"
+                          ? "text-blue-600 dark:text-blue-400"
+                          : "text-gray-700 dark:text-slate-300"
                       }`}
-                    />
+                    >
+                      {platform.name}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -1282,7 +1394,7 @@ export default function Home() {
                                     )}
                                   </button>
                                 </div>
-                                <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                                <div className="flex flex-wrap gap-1.5 ">
                                   {result.keywords.map((keyword, kIndex) => (
                                     <Badge
                                       key={kIndex}

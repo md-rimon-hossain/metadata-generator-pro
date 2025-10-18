@@ -115,7 +115,9 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-
+::-webkit-scrollbar {
+ scrollbar-width: thin
+}
 
 
 @layer base {
