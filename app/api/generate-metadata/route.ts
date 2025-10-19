@@ -123,7 +123,7 @@ export async function POST(request: Request): Promise<Response> {
     // Use the provided API key
     const genAIInstance = new GoogleGenerativeAI(apiKey);
     const model = genAIInstance.getGenerativeModel({
-      model: "gemini-2.5-flash-lite",
+      model: "gemini-2.5-flash-preview-09-2025"
     });
 
     // Build advanced settings instructions

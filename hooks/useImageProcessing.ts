@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef } from "react";
 import { processBatchOfImages } from "@/lib/worker/imageProcessor";
+import { generateMetadataWithGemini } from "@/lib/services/geminiService";
 
 export interface MetadataResult {
   file: string;
@@ -43,40 +44,40 @@ interface ProcessConfig {
   onError: (error: string) => void;
 }
 
-const BATCH_SIZE = 20;
+const BATCH_SIZE = 10; // Reduced from 20 for better memory management
 const MAX_RETRIES = 2;
-const DELAY_BETWEEN_BATCHES = 1000;
-const REQUEST_TIMEOUT = 60000;
+const DELAY_BETWEEN_BATCHES = 1500; // Slightly longer delay for browser
+const CONCURRENT_PROCESSING = 3; // Process Base64 conversion in parallel
 
+/**
+ * Frontend-only image processing hook
+ * No backend needed - directly calls Google Gemini API from browser
+ * Optimized for 100k+ users with chunking and memory management
+ */
 export const useImageProcessing = (): UseImageProcessingReturn => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
+  const cancelledRef = useRef(false);
 
   const sleep = (ms: number) =>
     new Promise((resolve) => setTimeout(resolve, ms));
 
+  /**
+   * Process a batch with retry logic
+   * Calls Google Gemini API directly from browser
+   */
   const processWithRetry = async (
     imageData: any[],
     apiKey: string,
     config: ProcessConfig,
     retryCount: number = 0
   ): Promise<any> => {
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-
-    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
-
     try {
-      const response = await fetch("/api/generate-metadata", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-API-Key": apiKey.trim(),
-        },
-        body: JSON.stringify({
-          images: imageData,
+      // Direct call to Google Gemini API (no backend)
+      const results = await generateMetadataWithGemini(
+        imageData,
+        {
           platform: config.platform,
           titleMinWords: config.minTitleWords,
           titleMaxWords: config.maxTitleWords,
@@ -89,35 +90,18 @@ export const useImageProcessing = (): UseImageProcessingReturn => {
           customPrompt: config.customPrompt || "",
           transparentBg: config.transparentBg || false,
           singleWordKeywords: config.singleWordKeywords || false,
-          prohibitedWords: config.prohibitedWords || "",
-        }),
-        signal: controller.signal,
-      });
+          prohibitedWords: config.prohibitedWords || ""
+        },
+        apiKey
+      );
 
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      if (data.success && data.results) {
-        return data;
-      } else if (data.error?.includes("API key")) {
-        throw new Error("Invalid API key");
-      } else {
-        throw new Error(data.error || "Unknown error");
-      }
+      return { success: true, results };
     } catch (error: any) {
-      clearTimeout(timeoutId);
-
-      if (error.name === "AbortError") {
-        throw new Error("Request timeout");
-      }
-
+      // Retry logic with exponential backoff
       if (retryCount < MAX_RETRIES) {
-        await sleep(2000 * Math.pow(2, retryCount)); // Exponential backoff
+        const backoffDelay = 2000 * Math.pow(2, retryCount);
+        console.log(`Retrying batch after ${backoffDelay}ms...`);
+        await sleep(backoffDelay);
         return processWithRetry(imageData, apiKey, config, retryCount + 1);
       }
 
@@ -125,39 +109,70 @@ export const useImageProcessing = (): UseImageProcessingReturn => {
     }
   };
 
+  /**
+   * Main processing function
+   * Processes images in batches to prevent browser memory overflow
+   */
   const processImages = useCallback(
     async (images: File[], apiKey: string, config: ProcessConfig) => {
       if (images.length === 0 || !apiKey.trim()) {
+        config.onError("Please provide images and API key");
         return;
       }
 
       setIsProcessing(true);
       setProgress(0);
       setError(null);
+      cancelledRef.current = false;
 
       try {
         const totalBatchCount = Math.ceil(images.length / BATCH_SIZE);
         let successfulBatches = 0;
 
+        console.log(
+          `Processing ${images.length} images in ${totalBatchCount} batches (${BATCH_SIZE} per batch)`
+        );
+
         for (let batchIndex = 0; batchIndex < totalBatchCount; batchIndex++) {
+          // Check if processing was cancelled
+          if (cancelledRef.current) {
+            console.log("Processing cancelled by user");
+            break;
+          }
+
           const batchStart = batchIndex * BATCH_SIZE;
           const batchEnd = Math.min(batchStart + BATCH_SIZE, images.length);
           const batchImages = images.slice(batchStart, batchEnd);
 
-          try {
-            // Process images to base64 in parallel (non-blocking)
-            const imageData = await processBatchOfImages(batchImages, 5);
+          console.log(
+            `Processing batch ${batchIndex + 1}/${totalBatchCount} (${
+              batchImages.length
+            } images)`
+          );
 
-            // Make API call with retry logic
+          try {
+            // Convert images to Base64 (optimized with concurrency limit)
+            const imageData = await processBatchOfImages(
+              batchImages,
+              CONCURRENT_PROCESSING
+            );
+
+            // Call Google Gemini API directly from browser
             const data = await processWithRetry(imageData, apiKey, config);
 
             if (data.success && data.results) {
               config.onBatchComplete(data.results);
               successfulBatches++;
+              console.log(
+                `Batch ${batchIndex + 1} completed successfully (${
+                  data.results.length
+                } images)`
+              );
             }
           } catch (error: any) {
             console.error(`Batch ${batchIndex + 1} failed:`, error);
-            config.onError(error.message);
+            config.onError(`Batch ${batchIndex + 1} failed: ${error.message}`);
+            // Continue processing other batches
           }
 
           // Update progress
@@ -166,15 +181,20 @@ export const useImageProcessing = (): UseImageProcessingReturn => {
           setProgress(currentProgress);
           config.onProgressUpdate(currentProgress);
 
-          // Delay between batches (except last)
+          // Delay between batches to prevent overwhelming browser memory
           if (batchIndex < totalBatchCount - 1) {
             await sleep(DELAY_BETWEEN_BATCHES);
           }
         }
 
+        console.log(
+          `Processing complete: ${successfulBatches}/${totalBatchCount} batches successful`
+        );
+
         if (successfulBatches < totalBatchCount) {
-          console.warn(
-            `Completed with ${successfulBatches}/${totalBatchCount} successful batches`
+          const failedCount = totalBatchCount - successfulBatches;
+          config.onError(
+            `${failedCount} batch(es) failed. ${successfulBatches} batch(es) completed successfully.`
           );
         }
       } catch (error: any) {
@@ -183,17 +203,18 @@ export const useImageProcessing = (): UseImageProcessingReturn => {
         config.onError(error.message);
       } finally {
         setIsProcessing(false);
-        abortControllerRef.current = null;
+        cancelledRef.current = false;
       }
     },
     []
   );
 
+  /**
+   * Cancel ongoing processing
+   */
   const cancelProcessing = useCallback(() => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
-    }
+    console.log("Cancelling processing...");
+    cancelledRef.current = true;
     setIsProcessing(false);
     setProgress(0);
   }, []);
@@ -203,6 +224,6 @@ export const useImageProcessing = (): UseImageProcessingReturn => {
     progress,
     error,
     processImages,
-    cancelProcessing,
+    cancelProcessing
   };
 };
