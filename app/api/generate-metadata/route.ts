@@ -32,7 +32,14 @@ interface RequestBody {
   platform: string;
   titleMinWords?: number;
   titleMaxWords?: number;
+  descriptionMinWords?: number;
+  descriptionMaxWords?: number;
   keywordCount?: number;
+  silhouetteMode?: boolean;
+  customPrompt?: string;
+  transparentBg?: boolean;
+  singleWordKeywords?: boolean;
+  prohibitedWords?: string;
 }
 
 interface MetadataResponse {
@@ -41,6 +48,7 @@ interface MetadataResponse {
     fileName: string;
     title: string;
     keywords: string[];
+    description?: string;
   }>;
   error?: string;
 }
@@ -94,11 +102,17 @@ export async function POST(request: Request): Promise<Response> {
     const {
       images,
       platform,
-      titleMinWords = 3,
-      titleMaxWords = 8,
-      keywordCount = 5,
+      titleMinWords = 7,
+      titleMaxWords = 15,
+      descriptionMinWords = 5,
+      descriptionMaxWords = 15,
+      keywordCount = 40,
+      silhouetteMode = false,
+      customPrompt = "",
+      transparentBg = false,
+      singleWordKeywords = false,
+      prohibitedWords = "",
     } = body;
-
     if (!images || images.length === 0 || !platform) {
       return Response.json(
         { success: false, error: "Missing required fields" },
@@ -109,34 +123,105 @@ export async function POST(request: Request): Promise<Response> {
     // Use the provided API key
     const genAIInstance = new GoogleGenerativeAI(apiKey);
     const model = genAIInstance.getGenerativeModel({
-      model: "gemini-2.0-flash",
+      model: "gemini-2.5-flash-lite",
     });
 
-    const prompt = `${
-      PLATFORM_PROMPTS[platform] || PLATFORM_PROMPTS["adobe-stock"]
+    // Build advanced settings instructions
+    let advancedInstructions = "";
+
+    if (silhouetteMode) {
+      advancedInstructions +=
+        "\n- **SILHOUETTE MODE**: Focus on silhouettes, outlines, and shadow shapes. Emphasize contrast, dramatic lighting, and minimalist composition in titles and keywords.";
     }
 
-Analyze these ${images.length} image(s) and provide metadata for EACH image.
+    if (transparentBg) {
+      advancedInstructions +=
+        "\n- **TRANSPARENT BACKGROUND**: These images have transparent backgrounds. Include keywords like 'transparent', 'isolated', 'png', 'cutout', 'no background', 'isolated element'.";
+    }
 
-For EACH image (numbered 1-${images.length}), provide:
-1. A compelling title with ${titleMinWords}-${titleMaxWords} words (max 100 characters) - DO NOT use colons (:) in titles, use commas or natural language instead
-2. Exactly ${keywordCount} relevant keywords
+    if (singleWordKeywords) {
+      advancedInstructions +=
+        "\n- **SINGLE WORD KEYWORDS ONLY**: All keywords MUST be single words. NO multi-word phrases. Example: 'business meeting' becomes 'business', 'meeting'. 'modern office' becomes 'modern', 'office'.";
+    }
 
-IMPORTANT: Titles must NOT contain colons (:). Use natural phrases separated by commas if needed.
+    if (prohibitedWords && prohibitedWords.trim()) {
+      const bannedWords = prohibitedWords
+        .split(",")
+        .map((w) => w.trim())
+        .filter((w) => w);
+      if (bannedWords.length > 0) {
+        advancedInstructions += `\n- **PROHIBITED WORDS**: NEVER use these words in titles, keywords, or descriptions: ${bannedWords.join(
+          ", "
+        )}. Avoid them completely.`;
+      }
+    }
 
-Respond in JSON array format:
+    if (customPrompt && customPrompt.trim()) {
+      advancedInstructions += `\n- **CUSTOM INSTRUCTIONS**: ${customPrompt.trim()}`;
+    }
+
+    const prompt = `You are a professional SEO and metadata expert. Analyze these ${
+      images.length
+    } images and generate highly optimized, engaging metadata for ${platform}.
+
+**CRITICAL REQUIREMENTS:**
+
+1. **TITLES** (${titleMinWords}-${titleMaxWords} words):
+   - Each title should be ${titleMinWords}-${titleMaxWords} words.
+   - ${platform}-optimized for maximum visibility
+   -Titles must be compelling, natural, and readable.
+   -Front-load the most important keywords (subject, colors, mood, key elements) at the start.
+   -Avoid keyword stuffing, commas, repeated words, or unnecessary characters.
+   -**IMPORTANT: Use ONLY letters, numbers, and spaces - NO special characters (:,;-!?@#$%&*()[]{})</> etc.)**
+   -Use simple natural language separated by spaces only
+   -Optimize for SEO and stock visibility.
+   -Titles should feel like natural sentences, not lists of tags.
+   -excellent for aesthetic appeal, but could be slightly shorter for SEO and clarity
+   -EXAMPLE OUTPUT STYLE:  
+  -Dreamy Lavender Field with Glowing Tulip Accents and Ethereal Light Waves"
+
+2. **KEYWORDS** (exactly ${keywordCount} keywords):
+   - Highly relevant and specific
+   - Mix of broad and long-tail keywords
+   - Include variations and related terms
+   - ${platform}-optimized search terms
+   - Comma-separated, no hashtags${
+     singleWordKeywords
+       ? "\n   - **MUST BE SINGLE WORDS ONLY - NO PHRASES**"
+       : ""
+   }
+
+3. **DESCRIPTIONS** (${descriptionMinWords}-${descriptionMaxWords} words):
+   - Engaging and informative
+   - Natural, readable sentences
+   - Include key selling points
+   - SEO-friendly but conversational
+   - Describe what makes the image valuable
+${advancedInstructions ? "\n**ADVANCED SETTINGS:**" + advancedInstructions : ""}
+
+**IMPORTANT FORMATTING:**
+- Return ONLY valid JSON array
+- No markdown, no code blocks, no extra text
+- Titles must be clean with NO special characters - only letters, numbers, and spaces
+- Each image must have: imageNumber, title, keywords (array), description
+
+**JSON FORMAT:**
 [
   {
     "imageNumber": 1,
-    "title": "Your title here",
-    "keywords": ["keyword1", "keyword2", "keyword3", ...]
+    "title": "Professional Business Meeting Team Collaboration Office Space",
+    "keywords": ["business", "meeting", "teamwork", "collaboration", "office", "professional", "corporate", "team", "discussion", "workplace", "conference", "presentation", "strategy", "planning", "success"],
+    "description": "Professional business team collaborating in modern office space with natural lighting and contemporary design elements"
   },
   {
     "imageNumber": 2,
-    "title": "Your title here",
-    "keywords": ["keyword1", "keyword2", "keyword3", ...]
+    "title": "...",
+    "keywords": [...],
+    "description": "..."
   }
-]`;
+]
+
+Generate metadata for all ${images.length} images now:`;
 
     // Prepare all images for the API call
     const imageParts = images.map((img) => ({
@@ -163,11 +248,15 @@ Respond in JSON array format:
 
     const metadataArray = JSON.parse(jsonMatch[0]);
 
-    // Map results to filenames and clean up titles
+    // Map results to filenames and clean up titles (remove ALL special characters)
     const results = metadataArray.map((metadata: any, index: number) => ({
       fileName: images[index].fileName,
-      title: metadata.title.replace(/:/g, ","), // Replace all colons with commas
+      title: metadata.title
+        .replace(/[^a-zA-Z0-9\s]/g, " ") // Replace all special chars with space
+        .replace(/\s+/g, " ") // Replace multiple spaces with single space
+        .trim(), // Remove leading/trailing spaces
       keywords: metadata.keywords,
+      description: metadata.description || "",
     }));
 
     return Response.json({
