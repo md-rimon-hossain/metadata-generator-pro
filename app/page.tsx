@@ -32,7 +32,9 @@ import {
   X,
   Rocket,
   BookOpen,
+  Loader2,
 } from "lucide-react";
+import { ApiKeyDialog } from "@/components/api-key-dialog";
 import {
   adobeStockImageIcon,
   alamyImageIcon,
@@ -95,9 +97,11 @@ export default function Home() {
 
   // API Key State
   const [apiKey, setApiKey] = useState("");
-  const [showApiKey, setShowApiKey] = useState(false);
-  const [apiKeyError, setApiKeyError] = useState("");
   const [apiKeyValidated, setApiKeyValidated] = useState(false);
+  const [showApiKeyDialog, setShowApiKeyDialog] = useState(false);
+  const [apiKeyError, setApiKeyError] = useState("");
+  const [apiKeyChecked, setApiKeyChecked] = useState(false);
+  const [apiKeySkipped, setApiKeySkipped] = useState(false);
 
   // Images & Results
   const [images, setImages] = useState<File[]>([]);
@@ -146,10 +150,14 @@ export default function Home() {
     const savedTheme = localStorage.getItem("app_theme") as "light" | "dark";
     const welcomeSeen = localStorage.getItem("welcome_seen");
 
-    if (savedApiKey) {
+    if (savedApiKey && savedApiKey.length > 20) {
       setApiKey(savedApiKey);
       setApiKeyValidated(true);
+      setShowApiKeyDialog(false);
+    } else if (!apiKeySkipped) {
+      setShowApiKeyDialog(true);
     }
+    setApiKeyChecked(true);
 
     if (savedTheme) {
       setTheme(savedTheme);
@@ -167,7 +175,7 @@ export default function Home() {
     audioRef.current = new Audio(
       "data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBzGH0fPTgjMGHm7A7+OZTA8PVqzn77BdGAg+ltryxnMpBSh+zPLaizsIGGS56+mihA8MUKXh8bllHAU2jdXzzn0vBSV6yvDdlUELElyx6OqnWBIIQJzf87tiIQcugcvz0H4yBSJ3yO/blkMMFGS36+uiUBELR6Hf8rdnHgc1j9X0zHkrBCZ8zPLakzsIGWS46+mihA8MUKPh8bpmHAU2jdXzzn0vBSV6yvDdlUELElyx6OqmWBIIQJvf87xhIQcugcvz0H4yBSJ3yO/blkMMFGS36+uiUBELR6Hf8rdnHgc1j9X0zHkrBCZ8zPLakzsIGWS46+mjhQ4LTqPh8bppGwU2jdX0zXwvBCR6yvDdlEMMElyx6OuoWRIIQJre87xhIQcugsvz0H8yBSJ2x+/blkILFGS36+yhUREMSKDf8rdoHgU1j9X0y3krBCZ9y/PZkzsHGWK46+mjhA4LTqPh8bppGwU1jdT0zXwvBCR6yvDdlUELElyx6OuoWRIIQJvf87xhIQcugcvz0H4yBSJ3yO/blkMMFGS36+uiUBELR6Hf8rdnHgc1j9X0zHkrBCZ8zPLakzsIGWS46+mjhQ4LTqTh8bppGwU2jdX0zXwvBCR6yvDdlUELElyx6OuoWRIIQJvf87xhIQcugcvz0H4yBSJ3yO/blkMMFGS36+uiUBELR6Hf8rdnHgc1j9X0zHkrBCZ8zPLakzsIGWS46+mihA8MUKPh8bppGwU2jdXzzn0vBSV6yvDdlUELElyx6OqnWBIIQJvf87tiIQcugcvz0H4yBSJ3yO/blkMMFGS36+uiUBELR6Hf8rdnHgc1j9X0zHkrBCZ8zPLakzsIGWS46+mihA8MUKXh8bllHAU2jtXzzn0vBSV6yvDdlEMLElyx6OqnWBMIQJve8rpkIAcugcvz0H4yBiJ3yO/blkMLE2O36+uiUBELR6Hf8rdnHgc1j9X0zHkrBCZ8zPLakzsIGWS46+mihA8MUKXh8bllHAU2jdXzzn0vBSV6yvDdlUELElyx"
     );
-  }, []);
+  }, [apiKeySkipped]);
 
   // Toggle theme
   const toggleTheme = useCallback(() => {
@@ -177,17 +185,12 @@ export default function Home() {
     document.documentElement.classList.toggle("dark", newTheme === "dark");
   }, [theme]);
 
-  // Handle API key changes
-  const handleApiKeyChange = useCallback((value: string) => {
-    setApiKey(value);
+  // Handle API key dialog result
+  const handleValidApiKey = useCallback((key: string) => {
+    setApiKey(key);
+    setApiKeyValidated(true);
+    setShowApiKeyDialog(false);
     setApiKeyError("");
-
-    if (value.trim().length >= 20) {
-      setApiKeyValidated(true);
-      localStorage.setItem("gemini_api_key", value.trim());
-    } else {
-      setApiKeyValidated(false);
-    }
   }, []);
 
   // Handle image selection
@@ -334,444 +337,400 @@ export default function Home() {
     });
   }, []);
 
+  if (!apiKeyChecked) return null;
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-gray-900 dark:text-white transition-all duration-500">
-      {/* Completion Alert */}
-      {showCompletionAlert && (
-        <div className="fixed top-20 right-6 z-50 animate-in slide-in-from-right duration-300">
-          <div className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 border border-green-400/20">
-            <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="font-bold text-sm">Processing Complete!</p>
-              <p className="text-xs opacity-90">
-                {completedCount} images ready for download
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* API Modal - Unchanged for brevity */}
-      {showApiModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full border border-gray-200 dark:border-slate-700">
-            <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-purple-600 p-5 text-white rounded-t-2xl">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur">
-                    <Key className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold">API Configuration</h2>
-                    <p className="text-xs text-blue-100">
-                      Configure your Google Gemini API key
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setShowApiModal(false)}
-                  className="w-8 h-8 hover:bg-white/20 rounded-lg transition flex items-center justify-center"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            <div className="p-6 space-y-5">
-              {apiKeyValidated && (
-                <div className="flex items-center gap-3 p-4 rounded-xl bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 border-2 border-green-200 dark:border-green-800/40">
-                  <div className="w-10 h-10 rounded-full bg-green-500 flex items-center justify-center">
-                    <CheckCircle2 className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-green-700 dark:text-green-400">
-                      API Key Active
-                    </p>
-                    <p className="text-xs text-green-600 dark:text-green-500">
-                      Your API key is validated and ready to use
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-3">
-                <Label className="text-sm font-bold text-gray-800 dark:text-slate-200 flex items-center gap-2">
-                  <Key className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                  Google Gemini API Key
-                </Label>
-                <div className="relative">
-                  <Input
-                    type={showApiKey ? "text" : "password"}
-                    placeholder="Enter your Gemini API key"
-                    value={apiKey}
-                    onChange={(e) => handleApiKeyChange(e.target.value)}
-                    className="h-12 pl-4 pr-12 bg-white dark:bg-slate-900/90 border-2 border-gray-300 dark:border-slate-600 text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowApiKey(!showApiKey)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-all"
-                  >
-                    {showApiKey ? (
-                      <EyeOff className="w-5 h-5" />
-                    ) : (
-                      <Eye className="w-5 h-5" />
-                    )}
-                  </button>
-                </div>
-                {apiKeyError && (
-                  <div className="p-3 rounded-xl bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/25 dark:to-orange-900/25 border-2 border-red-200 dark:border-red-800/40">
-                    <p className="text-xs text-red-700 dark:text-red-400 flex items-center gap-2 font-semibold">
-                      <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                      {apiKeyError}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/30">
-                <p className="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
-                  <strong className="font-bold">Need an API key?</strong> Click
-                  the button below to get a free Google Gemini API key.
-                </p>
-              </div>
-
-              <div className="flex gap-3">
-                <Button
-                  onClick={() =>
-                    window.open(
-                      "https://aistudio.google.com/app/apikey",
-                      "_blank"
-                    )
-                  }
-                  variant="outline"
-                  className="flex-1 h-11"
-                >
-                  <Key className="w-4 h-4 mr-2" />
-                  Get API Key
-                </Button>
-                <Button
-                  onClick={() => setShowApiModal(false)}
-                  className="flex-1 h-11 bg-gradient-to-r from-blue-600 to-purple-600"
-                >
-                  Done
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Header */}
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-b border-gray-200 dark:border-slate-800 shadow-lg">
-        <div className="flex items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="lg:hidden p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-all"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg">
-                <Sparkles className="w-6 h-6 text-white" />
+    <>
+      {/* API Key Dialog (blocks app until valid) */}
+      <ApiKeyDialog
+        open={(showApiKeyDialog || !apiKeyValidated) && !apiKeySkipped}
+        onOpenChange={(open) => setShowApiKeyDialog(open)}
+        onValidApiKey={handleValidApiKey}
+        initialApiKey={apiKey}
+        onSkip={() => setApiKeySkipped(true)}
+      />
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-gray-900 dark:text-white transition-all duration-500">
+        {/* Completion Alert */}
+        {showCompletionAlert && (
+          <div className="fixed top-20 right-6 z-50 animate-in slide-in-from-right duration-300">
+            <div className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 border border-green-400/20">
+              <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                <CheckCircle2 className="w-6 h-6" />
               </div>
               <div>
-                <h1 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">
-                  AI Metadata Pro
-                </h1>
-                <p className="text-[10px] text-gray-500 dark:text-slate-500 font-medium">
-                  Professional Metadata Generator
+                <p className="font-bold text-sm">Processing Complete!</p>
+                <p className="text-xs opacity-90">
+                  {completedCount} images ready for download
                 </p>
               </div>
             </div>
           </div>
+        )}
 
-          <div className="flex items-center gap-3">
-            {images.length > 0 && (
-              <Badge className="gap-1.5 px-3 py-1.5 bg-gradient-to-r from-blue-500/10 to-cyan-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30">
-                <ImageIcon className="w-3.5 h-3.5" />
-                <span className="font-bold">{images.length}</span>
-              </Badge>
-            )}
-            {completedCount > 0 && (
-              <Badge className="gap-1.5 px-3 py-1.5 bg-gradient-to-r from-green-500/10 to-emerald-500/10 text-green-600 dark:text-green-400 border border-green-500/30">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span className="font-bold">{completedCount}</span>
-              </Badge>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowApiModal(true)}
-              className="text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800 relative"
-            >
-              <Settings className="w-4 h-4" />
-              {apiKeyValidated && (
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white dark:border-slate-900" />
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={toggleTheme}
-              className="text-gray-600 dark:text-slate-400"
-            >
-              {theme === "dark" ? (
-                <Sun className="w-4 h-4" />
-              ) : (
-                <Moon className="w-4 h-4" />
-              )}
-            </Button>
-          </div>
-        </div>
-      </header>
+        {/* API Modal removed: replaced by ApiKeyDialog */}
 
-      <div className="flex h-[calc(100vh-73px)]">
-        {/* Sidebar */}
-        <SettingsSidebar
-          sidebarOpen={sidebarOpen}
-          minTitleWords={minTitleWords}
-          maxTitleWords={maxTitleWords}
-          minKeywords={minKeywords}
-          maxKeywords={maxKeywords}
-          minDescWords={minDescWords}
-          maxDescWords={maxDescWords}
-          silhouetteMode={silhouetteMode}
-          customPrompt={customPrompt}
-          transparentBg={transparentBg}
-          singleWordKeywords={singleWordKeywords}
-          prohibitedWords={prohibitedWords}
-          showSettings={showSettings}
-          onMinTitleWordsChange={setMinTitleWords}
-          onMaxTitleWordsChange={setMaxTitleWords}
-          onMinKeywordsChange={setMinKeywords}
-          onMaxKeywordsChange={setMaxKeywords}
-          onMinDescWordsChange={setMinDescWords}
-          onMaxDescWordsChange={setMaxDescWords}
-          onSilhouetteModeChange={setSilhouetteMode}
-          onCustomPromptChange={setCustomPrompt}
-          onTransparentBgChange={setTransparentBg}
-          onSingleWordKeywordsChange={setSingleWordKeywords}
-          onProhibitedWordsChange={setProhibitedWords}
-          onShowSettingsChange={setShowSettings}
-        />
-
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-          <div className="p-8 space-y-8">
-            {/* Platforms */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center shadow-lg">
-                  <Target className="w-4 h-4 text-white" />
+        {/* Header */}
+        <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-b border-gray-200 dark:border-slate-800 shadow-lg">
+          <div className="flex items-center justify-between px-6 py-4">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => setSidebarOpen(!sidebarOpen)}
+                className="lg:hidden p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-all"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg">
+                  <Sparkles className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-sm font-bold text-gray-800 dark:text-slate-200 uppercase tracking-wider">
-                  Select Target Platform
-                </h2>
-              </div>
-              <div className="flex flex-wrap justify-center gap-4">
-                {PLATFORMS.map((platform) => (
-                  <button
-                    key={platform.id}
-                    onClick={() => setSelectedPlatform(platform.id)}
-                    className={`flex flex-col items-center gap-2 rounded-xl p-3 transition-all duration-300 border-2 ${
-                      selectedPlatform === platform.id
-                        ? "border-blue-500 bg-blue-50 dark:bg-blue-600/10 scale-105 shadow-lg"
-                        : "border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/50 hover:border-gray-400"
-                    }`}
-                  >
-                    <div className="w-20 h-20 flex items-center justify-center">
-                      <Image
-                        src={platform.image}
-                        alt={platform.name}
-                        width={80}
-                        height={80}
-                        className="w-full h-full object-contain"
-                        loading="lazy"
-                      />
-                    </div>
-                    <span
-                      className={`text-xs font-bold ${
-                        selectedPlatform === platform.id
-                          ? "text-blue-600 dark:text-blue-400"
-                          : "text-gray-700 dark:text-slate-300"
-                      }`}
-                    >
-                      {platform.name}
-                    </span>
-                  </button>
-                ))}
+                <div>
+                  <h1 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">
+                    Meta Boost AI
+                  </h1>
+                  <p className="text-[10px] text-gray-500 dark:text-slate-500 font-medium">
+                    Professional Metadata Generator
+                  </p>
+                </div>
               </div>
             </div>
 
-            {/* Upload or Results */}
-            {images.length === 0 ? (
-              <div className="w-[700px] mx-auto border-2 border-dashed border-blue-300 dark:border-blue-800/50 rounded-2xl p-12 bg-gradient-to-br from-blue-50/50 to-purple-50/30 dark:from-blue-950/20 dark:to-purple-950/10">
-                <div className="text-center space-y-6">
-                  <div className="w-20 h-20 mx-auto bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-xl">
-                    <Upload className="w-10 h-10 text-white" />
-                  </div>
-                  <div className="space-y-2">
-                    <h3 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">
-                      Upload Your Images
-                    </h3>
-                    <p className="text-gray-600 dark:text-slate-400 text-base font-medium">
-                      Drag and drop up to 40 images or click to browse
-                    </p>
-                  </div>
+            <div className="flex items-center gap-3">
+              {images.length > 0 && (
+                <Badge className="gap-1.5 px-3 py-1.5 bg-gradient-to-r from-blue-500/10 to-cyan-500/10  border text-white border-blue-500/30">
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  <span className="font-bold">{images.length} images</span>
+                </Badge>
+              )}
+              {completedCount > 0 && (
+                <Badge className="gap-1.5 px-3 py-1.5 bg-green-500 text-white border border-green-500/30">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span className="font-bold">
+                    {completedCount} images completed
+                  </span>
+                </Badge>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setApiKeySkipped(false);
+                  setShowApiKeyDialog(true);
+                }}
+                className="text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800 relative"
+              >
+                <Settings className="w-4 h-4" />
+                {apiKeyValidated && (
+                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white dark:border-slate-900" />
+                )}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleTheme}
+                className="text-gray-600 dark:text-slate-400"
+              >
+                {theme === "dark" ? (
+                  <Sun className="w-4 h-4" />
+                ) : (
+                  <Moon className="w-4 h-4" />
+                )}
+              </Button>
+            </div>
+          </div>
+        </header>
 
-                  <FileUpload
-                    onFilesSelected={handleImagesSelected}
-                    maxFiles={40}
-                  />
+        <div className="flex h-[calc(100vh-73px)]">
+          {/* Sidebar */}
+          <SettingsSidebar
+            sidebarOpen={sidebarOpen}
+            minTitleWords={minTitleWords}
+            maxTitleWords={maxTitleWords}
+            minKeywords={minKeywords}
+            maxKeywords={maxKeywords}
+            minDescWords={minDescWords}
+            maxDescWords={maxDescWords}
+            silhouetteMode={silhouetteMode}
+            customPrompt={customPrompt}
+            transparentBg={transparentBg}
+            singleWordKeywords={singleWordKeywords}
+            prohibitedWords={prohibitedWords}
+            showSettings={showSettings}
+            onMinTitleWordsChange={setMinTitleWords}
+            onMaxTitleWordsChange={setMaxTitleWords}
+            onMinKeywordsChange={setMinKeywords}
+            onMaxKeywordsChange={setMaxKeywords}
+            onMinDescWordsChange={setMinDescWords}
+            onMaxDescWordsChange={setMaxDescWords}
+            onSilhouetteModeChange={setSilhouetteMode}
+            onCustomPromptChange={setCustomPrompt}
+            onTransparentBgChange={setTransparentBg}
+            onSingleWordKeywordsChange={setSingleWordKeywords}
+            onProhibitedWordsChange={setProhibitedWords}
+            onShowSettingsChange={setShowSettings}
+          />
 
-                  <div className="flex items-center gap-3 justify-center p-4 rounded-xl bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/10 border border-green-200 dark:border-green-800/30">
-                    <Zap className="w-5 h-5 text-green-600 dark:text-green-400" />
-                    <p className="text-sm font-bold text-green-700 dark:text-green-300">
-                      Batch Process Unlimited Images Instantly
-                    </p>
+          {/* Main Content */}
+          <main className="flex-1 overflow-y-auto bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+            <div className="p-8 space-y-8">
+              {/* Platforms */}
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center shadow-lg">
+                    <Target className="w-4 h-4 text-white" />
                   </div>
+                  <h2 className="text-sm font-bold text-gray-800 dark:text-slate-200 uppercase tracking-wider">
+                    Select Target Platform
+                  </h2>
+                </div>
+                <div className="flex flex-wrap justify-center gap-4">
+                  {PLATFORMS.map((platform) => (
+                    <button
+                      key={platform.id}
+                      onClick={() => setSelectedPlatform(platform.id)}
+                      className={`flex flex-col items-center gap-2 rounded-xl p-3 transition-all duration-300 border-2 ${
+                        selectedPlatform === platform.id
+                          ? "border-blue-500 bg-blue-50 dark:bg-blue-600/10 scale-105 shadow-lg"
+                          : "border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/50 hover:border-gray-400"
+                      }`}
+                    >
+                      <div className="w-20 h-20 flex items-center justify-center">
+                        <Image
+                          src={platform.image}
+                          alt={platform.name}
+                          width={80}
+                          height={80}
+                          className="w-full h-full object-contain"
+                          loading="lazy"
+                        />
+                      </div>
+                      <span
+                        className={`text-xs font-bold ${
+                          selectedPlatform === platform.id
+                            ? "text-blue-600 dark:text-blue-400"
+                            : "text-gray-700 dark:text-slate-300"
+                        }`}
+                      >
+                        {platform.name}
+                      </span>
+                    </button>
+                  ))}
                 </div>
               </div>
-            ) : (
-              <>
-                {/* Process Button */}
-                <div className="flex gap-3">
-                  <Button
-                    onClick={handleProcessImages}
-                    disabled={
-                      isProcessing ||
-                      !apiKey.trim() ||
-                      completedCount === images.length
-                    }
-                    className="flex-1 h-14 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold text-base shadow-xl disabled:opacity-50"
-                  >
-                    {isProcessing ? (
-                      <>
-                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                        Processing {Math.round(progress)}%...
-                      </>
-                    ) : completedCount === images.length &&
-                      images.length > 0 ? (
-                      <>
-                        <CheckCircle2 className="w-5 h-5 mr-2" />
-                        All {images.length} Images Completed
-                      </>
-                    ) : (
-                      <>
-                        <Zap className="w-5 h-5 mr-2" />
-                        Generate Metadata for {images.length} Images
-                      </>
-                    )}
-                  </Button>
-                  <Button
-                    onClick={clearImages}
-                    variant="outline"
-                    className="border-red-300 text-red-600 hover:bg-red-50 h-14 px-4"
-                  >
-                    <Trash2 className="w-5 h-5" />
-                  </Button>
-                </div>
 
-                {/* Progress */}
-                {isProcessing && (
-                  <div className="space-y-3 p-6 rounded-xl bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/10 border border-blue-200 dark:border-blue-800/30">
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                        AI Processing In Progress
-                      </p>
-                      <p className="text-sm font-bold text-blue-600 dark:text-blue-400">
-                        {Math.round(progress)}%
+              {/* Upload or Results */}
+              {images.length === 0 ? (
+                <div className="w-[700px] mx-auto border-2 border-dashed border-blue-300 dark:border-blue-800/50 rounded-2xl p-12 bg-gradient-to-br from-blue-50/50 to-purple-50/30 dark:from-blue-950/20 dark:to-purple-950/10">
+                  <div className="text-center space-y-6">
+                    <div className="w-20 h-20 mx-auto bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-xl">
+                      <Upload className="w-10 h-10 text-white" />
+                    </div>
+                    <div className="space-y-2">
+                      <h3 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">
+                        Upload Your Images
+                      </h3>
+                      <p className="text-gray-600 dark:text-slate-400 text-base font-medium">
+                        Drag and drop up to 40 images or click to browse
                       </p>
                     </div>
-                    <div className="w-full bg-gray-200 dark:bg-slate-800 rounded-full h-3 overflow-hidden shadow-inner">
-                      <div
-                        className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 transition-all duration-300 rounded-full"
-                        style={{ width: `${progress}%` }}
-                      />
+
+                    <FileUpload
+                      onFilesSelected={handleImagesSelected}
+                      maxFiles={40}
+                    />
+
+                    <div className="flex items-center gap-3 justify-center p-4 rounded-xl bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/10 border border-green-200 dark:border-green-800/30">
+                      <Zap className="w-5 h-5 text-green-600 dark:text-green-400" />
+                      <p className="text-sm font-bold text-green-700 dark:text-green-300">
+                        Batch Process Unlimited Images Instantly
+                      </p>
                     </div>
                   </div>
-                )}
+                </div>
+              ) : (
+                <>
+                  {/* Process Button */}
+                  <div className="flex gap-3">
+                    <Button
+                      onClick={handleProcessImages}
+                      disabled={
+                        isProcessing ||
+                        !apiKey.trim() ||
+                        completedCount === images.length
+                      }
+                      className="flex-1 h-14 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold text-base shadow-xl disabled:opacity-50"
+                    >
+                      {isProcessing ? (
+                        <>
+                          <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                          Processing {Math.round(progress)}%...
+                        </>
+                      ) : completedCount === images.length &&
+                        images.length > 0 ? (
+                        <>
+                          <CheckCircle2 className="w-5 h-5 mr-2" />
+                          All {images.length} Images Completed
+                        </>
+                      ) : (
+                        <>
+                          <Zap className="w-5 h-5 mr-2" />
+                          Generate Metadata for {images.length} Images
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      onClick={clearImages}
+                      variant="outline"
+                      className="border-red-300 text-red-600 hover:bg-red-50 h-14 px-4"
+                    >
+                      <Trash2 className="w-5 h-5" />
+                    </Button>
+                  </div>
 
-                {/* Results Grid */}
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/10 border border-blue-200 dark:border-blue-800/30">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center shadow-lg">
-                        <CheckCircle2 className="w-5 h-5 text-white" />
+                  {/* Progress & Batch Info */}
+                  {isProcessing && (
+                    <div className="space-y-4 p-6 rounded-xl bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/10 border border-blue-200 dark:border-blue-800/30 animate-in fade-in duration-300">
+                      <div className="flex items-center gap-3 mb-2">
+                        <Sparkles className="w-6 h-6 text-blue-600 dark:text-blue-400 animate-spin-slow" />
+                        <span className="text-lg font-bold text-blue-700 dark:text-blue-300">
+                          Processing Images...
+                        </span>
                       </div>
-                      <div>
-                        <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                          Generated Metadata
-                        </h3>
-                        <p className="text-xs text-gray-600 dark:text-slate-400">
-                          {completedCount} of {results.length} completed
+                      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Zap className="w-5 h-5 text-purple-500" />
+                          <span className="text-sm font-semibold text-gray-800 dark:text-slate-200">
+                            Image
+                            <span className="text-blue-600 dark:text-blue-400">
+                              {" "}
+                              {completedCount}{" "}
+                            </span>
+                            of
+                            <span className="text-blue-600 dark:text-blue-400">
+                              {" "}
+                              {images.length}{" "}
+                            </span>
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Loader2 className="w-5 h-5 text-green-500 animate-spin" />
+                          <span className="text-sm font-semibold text-gray-800 dark:text-slate-200">
+                            Estimated Time Left:{" "}
+                            <span className="text-green-600 dark:text-green-400">
+                              {Math.max(
+                                0,
+                                (images.length - completedCount) * 2
+                              )}
+                              s
+                            </span>
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                          <span className="text-sm font-semibold text-gray-800 dark:text-slate-200">
+                            Images Remaining:
+                            <span className="text-emerald-600 dark:text-emerald-400">
+                              {" "}
+                              {images.length - completedCount}{" "}
+                            </span>
+                          </span>
+                        </div>
+                      </div>
+                      <div className="w-full bg-gray-200 dark:bg-slate-800 rounded-full h-3 overflow-hidden shadow-inner mt-2">
+                        <div
+                          className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 transition-all duration-300 rounded-full"
+                          style={{ width: `${progress}%` }}
+                        />
+                      </div>
+                      <div className="mt-4 text-center">
+                        <span className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold text-base shadow-lg animate-pulse">
+                          <Sparkles className="w-5 h-5" />
+                          Sit back and relax—Meta Boost AI is working its magic!
+                          🍿✨
+                        </span>
+                        <p className="text-xs text-slate-500 mt-2">
+                          Feel free to grab a coffee, we'll take care of
+                          everything for you.
                         </p>
                       </div>
                     </div>
-                    {results.length > 0 && (
-                      <div className="flex gap-2 items-center">
-                        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-slate-900/50 border border-gray-200 dark:border-slate-700">
-                          <Label className="text-xs text-gray-700 dark:text-slate-300 font-semibold">
-                            EPS Format
-                          </Label>
-                          <button
-                            onClick={() =>
-                              setExportFormat(
-                                exportFormat === "eps" ? "" : "eps"
-                              )
-                            }
-                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-all ${
-                              exportFormat === "eps"
-                                ? "bg-gradient-to-r from-blue-500 to-purple-500"
-                                : "bg-gray-300 dark:bg-slate-700"
-                            }`}
-                          >
-                            <span
-                              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-lg transition-transform ${
-                                exportFormat === "eps"
-                                  ? "translate-x-5"
-                                  : "translate-x-0.5"
-                              }`}
-                            />
-                          </button>
-                        </div>
-                        <Button
-                          onClick={exportCSV}
-                          disabled={completedCount === 0}
-                          size="sm"
-                          className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white h-10 px-4 font-bold shadow-lg disabled:opacity-50"
-                        >
-                          <Download className="w-4 h-4 mr-1.5" />
-                          Download CSV ({completedCount})
-                        </Button>
-                      </div>
-                    )}
-                  </div>
+                  )}
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {results.map((result, index) => (
-                      <MetadataCard
-                        key={`${result.file}-${index}`}
-                        result={result}
-                        index={index}
-                        isProcessing={isProcessing}
-                        copiedIndex={copiedIndex}
-                        onCopy={copyToClipboard}
-                        onRemove={removeResult}
-                      />
-                    ))}
+                  {/* Results Grid */}
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/10 border border-blue-200 dark:border-blue-800/30">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center shadow-lg">
+                          <CheckCircle2 className="w-5 h-5 text-white" />
+                        </div>
+                        <div>
+                          <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                            Generated Metadata
+                          </h3>
+                          <p className="text-xs text-gray-600 dark:text-slate-400">
+                            {completedCount} of {results.length} completed
+                          </p>
+                        </div>
+                      </div>
+                      {results.length > 0 && (
+                        <div className="flex gap-2 items-center">
+                          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-slate-900/50 border border-gray-200 dark:border-slate-700">
+                            <Label className="text-xs text-gray-700 dark:text-slate-300 font-semibold">
+                              EPS Format
+                            </Label>
+                            <button
+                              onClick={() =>
+                                setExportFormat(
+                                  exportFormat === "eps" ? "" : "eps"
+                                )
+                              }
+                              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-all ${
+                                exportFormat === "eps"
+                                  ? "bg-gradient-to-r from-blue-500 to-purple-500"
+                                  : "bg-gray-300 dark:bg-slate-700"
+                              }`}
+                            >
+                              <span
+                                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-lg transition-transform ${
+                                  exportFormat === "eps"
+                                    ? "translate-x-5"
+                                    : "translate-x-0.5"
+                                }`}
+                              />
+                            </button>
+                          </div>
+                          <Button
+                            onClick={exportCSV}
+                            disabled={completedCount === 0}
+                            size="sm"
+                            className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white h-10 px-4 font-bold shadow-lg disabled:opacity-50"
+                          >
+                            <Download className="w-4 h-4 mr-1.5" />
+                            Download CSV ({completedCount})
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {results.map((result, index) => (
+                        <MetadataCard
+                          key={`${result.file}-${index}`}
+                          result={result}
+                          index={index}
+                          isProcessing={isProcessing}
+                          copiedIndex={copiedIndex}
+                          onCopy={copyToClipboard}
+                          onRemove={removeResult}
+                        />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </>
-            )}
-          </div>
-        </main>
+                </>
+              )}
+            </div>
+          </main>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
