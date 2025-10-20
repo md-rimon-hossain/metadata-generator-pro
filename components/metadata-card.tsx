@@ -38,7 +38,7 @@ const MetadataCard = memo(
     if ( !result ) {
       return <>
           <div>
-            <div className="rounded-xl border-2 overflow-hidden transition-all duration-300 shadow-lg hover:shadow-xl border-gray-300 dark:border-slate-800/50 bg-white dark:bg-slate-900/50"></div>
+            <div className="rounded-xl border-2 overflow-hidden transition-all duration-300 shadow-lg hover:shadow-xl border-gray-300 dark:border-slate-800/50 bg-white dark:bg-[#282A2C]"></div>
               {/* Image Placeholder */}
               <div className="relative aspect-video bg-gradient-to-br from-gray-200 to-gray-300 dark:from-slate-800 dark:to-slate-700 overflow-hidden animate-pulse"></div>
           </div>
@@ -55,8 +55,8 @@ const MetadataCard = memo(
       <div
         className={`rounded-xl border-2 overflow-hidden transition-all duration-300 shadow-lg hover:shadow-xl ${
           result.status === "completed"
-            ? "border-green-300 dark:border-green-800/50 bg-white dark:bg-slate-900/50"
-            : "border-blue-300 dark:border-blue-800/50 bg-white dark:bg-slate-900/50"
+            ? "border-green-300 dark:border-green-800/50 bg-white dark:bg-[#282A2C]"
+            : "border-blue-300 dark:border-blue-800/50 bg-white dark:bg-[#282A2C]"
         }`}
         style={{
           contentVisibility: "auto",

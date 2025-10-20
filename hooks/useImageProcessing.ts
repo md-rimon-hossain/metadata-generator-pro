@@ -44,7 +44,7 @@ interface ProcessConfig {
   onError: (error: string) => void;
 }
 
-const BATCH_SIZE = 5; // Reduced from 20 for better memory management
+const BATCH_SIZE = 10; // Reduced from 20 for better memory management
 const MAX_RETRIES = 2;
 const DELAY_BETWEEN_BATCHES = 1500; // Slightly longer delay for browser
 const CONCURRENT_PROCESSING = 3; // Process Base64 conversion in parallel
@@ -79,13 +79,12 @@ export const useImageProcessing = (): UseImageProcessingReturn => {
         imageData,
         {
           platform: config.platform,
-          titleMinWords: config.minTitleWords,
-          titleMaxWords: config.maxTitleWords,
+          titleMinWords: config.minTitleWords || 5,
+          titleMaxWords: config.maxTitleWords || 15,
           descriptionMinWords: config.minDescWords || 5,
           descriptionMaxWords: config.maxDescWords || 15,
-          keywordCount: Math.floor(
-            (config.minKeywords + config.maxKeywords) / 2
-          ),
+          keywordMinCount: config.minKeywords || 20,
+          keywordMaxCount: config.maxKeywords || 40,
           silhouetteMode: config.silhouetteMode || false,
           customPrompt: config.customPrompt || "",
           transparentBg: config.transparentBg || false,

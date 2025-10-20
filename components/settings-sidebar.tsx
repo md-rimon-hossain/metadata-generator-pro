@@ -42,6 +42,7 @@ const SliderControl = memo(
     max,
     color,
     onChange,
+    bgColor = "#2563eb", // default blue-600
   }: {
     label: string;
     value: number;
@@ -49,6 +50,7 @@ const SliderControl = memo(
     max: number;
     color: string;
     onChange: (value: number) => void;
+    bgColor?: string;
   }) => {
     const handleInput = useCallback(
       (e: React.FormEvent<HTMLInputElement>) => {
@@ -57,15 +59,35 @@ const SliderControl = memo(
       [onChange]
     );
 
+    // Calculate percent for fill
+    const percent = ((value - min) / (max - min)) * 100;
+    // Use a CSS gradient for the fill
+    const trackColor =
+      color === "blue"
+        ? "#2563eb"
+        : color === "purple"
+        ? "#9333ea"
+        : color === "green"
+        ? "#22c55e"
+        : "#2563eb";
+
+    const bg = `linear-gradient(90deg, ${trackColor} ${percent}%, #e5e7eb ${percent}%)`;
+
+    const handleChange = useCallback(
+      (e: React.ChangeEvent<HTMLInputElement>) => {
+        onChange(Number(e.target.value));
+      },
+      [onChange]
+    );
     return (
-      <div className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 shadow-sm">
-        <div className="flex items-center justify-between mb-1">
-          <Label className="text-xs text-gray-700 dark:text-slate-300 flex items-center gap-1 font-medium select-none">
-            <div className={`w-1 h-1 rounded-full bg-${color}-600`}></div>
+      <div className="shadow-sm px-2">
+        <div className="flex  justify-between ">
+          <Label className="text-sm text-gray-700 dark:text-slate-300 flex items-center g font-medium select-none">
+            
             {label}
           </Label>
           <span
-            className={`text-xs font-semibold px-1.5 py-0.5 rounded bg-${color}-100 dark:bg-${color}-900/30 text-${color}-700 dark:text-${color}-400 select-none`}
+            className={`text-xs font-semibold  rounded bg-${color}-100 dark:bg-${color}-900/30 text-${color}-700 dark:text-${color}-400 select-none`}
           >
             {value}
           </span>
@@ -75,9 +97,9 @@ const SliderControl = memo(
           min={min}
           max={max}
           value={value}
-          onInput={handleInput}
-          className={`w-full h-1.5 bg-gray-200 dark:bg-slate-700 rounded-full appearance-none cursor-grab active:cursor-grabbing accent-${color}-600`}
-          style={{ pointerEvents: "auto" }}
+          onChange={handleChange}
+          className={`w-full h-1 rounded-full p-0 m-0 appearance-none cursor-pointer accent-${color}-600`}
+          style={{ background: bg,  }}
         />
       </div>
     );
@@ -118,17 +140,17 @@ const SettingsSidebar = memo(
       <aside
         className={`${
           sidebarOpen ? "w-full" : "w-0"
-        } lg:w-80 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 overflow-y-auto transition-all duration-300 flex flex-col shadow-sm custom-scrollbar`}
+        } lg:w-80 bg-white dark:bg-[#282A2C] border-r  dark:border-slate-800 overflow-y-auto transition-all duration-300 flex flex-col shadow-sm custom-scrollbar`}
       >
-        <div className="space-y-3 flex-1 p-4">
+        <div className="space-y-3 flex-1 px-2 py-1">
           {/* Metadata Customization */}
-          <div className="space-y-2 p-3 rounded-lg bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 shadow-sm">
-            <div className="flex items-center gap-2 pb-2 border-b border-gray-200 dark:border-slate-700">
-              <div className="w-5 h-5 rounded-lg bg-purple-600 flex items-center justify-center shadow-sm">
-                <Sliders className="w-3 h-3 text-white" />
+          <div className="space-y-2 rounded-lg  shadow-sm">
+            <div className="flex items-center gap-2 pb-2 border-b dark:border-slate-700">
+              <div className="w-6 h-6 rounded-lg  flex items-center justify-center shadow-sm">
+                <Sliders className="w-4 h-4 dark:text-white text-black " />
               </div>
-              <h3 className="text-xs font-semibold text-gray-800 dark:text-slate-200 uppercase tracking-wide">
-                Content Params
+              <h3 className="text-md font-semibold text-gray-800 dark:text-slate-200 uppercase tracking-wide">
+                Customize Content Params
               </h3>
             </div>
 
@@ -155,7 +177,7 @@ const SettingsSidebar = memo(
               value={minKeywords}
               min={1}
               max={50}
-              color="purple"
+              color="blue"
               onChange={onMinKeywordsChange}
             />
 
@@ -164,7 +186,7 @@ const SettingsSidebar = memo(
               value={maxKeywords}
               min={1}
               max={50}
-              color="purple"
+              color="blue"
               onChange={onMaxKeywordsChange}
             />
 
@@ -201,7 +223,7 @@ const SettingsSidebar = memo(
               </span>
               <div
                 className={`transform transition-transform duration-200 ${
-                  showSettings ? "rotate-180" : ""
+                  showSettings ? "rotate-360" : ""
                 }`}
               >
                 {showSettings ? (
@@ -212,8 +234,17 @@ const SettingsSidebar = memo(
               </div>
             </button>
 
-            {showSettings && (
-              <div className="space-y-2 p-2 rounded-lg bg-orange-50 dark:bg-slate-800 border border-orange-200 dark:border-slate-700 shadow-sm animate-in slide-in-from-top duration-300">
+            { /* Advanced settings panel with smooth animation */ }
+            <div
+              style={{
+                maxHeight: showSettings ? 600 : 0,
+                opacity: showSettings ? 1 : 0,
+                overflow: "hidden",
+                transition: "max-height 0.3s cubic-bezier(.4,0,.2,1), opacity 0.2s"
+              }}
+            >
+              {showSettings && (
+                <div className="space-y-2 p-2 rounded-lg bg-orange-50 dark:bg-[#191919] border border-orange-200 dark:border-slate-700 shadow-sm">
                 {/* Silhouette Mode */}
                 <div className="flex items-start justify-between p-2 rounded-lg bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 shadow-sm hover:shadow-md transition-all duration-200 group">
                   <div className="flex-1 min-w-0">
@@ -296,7 +327,8 @@ const SettingsSidebar = memo(
                   </p>
                 </div>
               </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </aside>
