@@ -31,6 +31,26 @@ const MetadataCard = memo(
     onCopy,
     onRemove,
   }: MetadataCardProps) => {
+
+
+
+
+    if ( !result ) {
+      return <>
+          <div>
+            <div className="rounded-xl border-2 overflow-hidden transition-all duration-300 shadow-lg hover:shadow-xl border-gray-300 dark:border-slate-800/50 bg-white dark:bg-slate-900/50"></div>
+              {/* Image Placeholder */}
+              <div className="relative aspect-video bg-gradient-to-br from-gray-200 to-gray-300 dark:from-slate-800 dark:to-slate-700 overflow-hidden animate-pulse"></div>
+          </div>
+      </>
+    }
+
+
+     if(result && typeof result.keywords  === 'string') {
+      result.keywords = (result.keywords as string).split(',').map((keyword: string) => keyword.trim());
+     }
+
+
     return (
       <div
         className={`rounded-xl border-2 overflow-hidden transition-all duration-300 shadow-lg hover:shadow-xl ${
@@ -156,7 +176,7 @@ const MetadataCard = memo(
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {result.keywords.map((keyword, kIndex) => (
+                  {result && result.keywords?.map((keyword, kIndex) => (
                     <Badge
                       key={kIndex}
                       className="text-xs px-2 py-0.5 bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-700 font-medium"

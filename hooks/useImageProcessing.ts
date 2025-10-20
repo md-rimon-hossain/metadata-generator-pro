@@ -44,7 +44,7 @@ interface ProcessConfig {
   onError: (error: string) => void;
 }
 
-const BATCH_SIZE = 10; // Reduced from 20 for better memory management
+const BATCH_SIZE = 5; // Reduced from 20 for better memory management
 const MAX_RETRIES = 2;
 const DELAY_BETWEEN_BATCHES = 1500; // Slightly longer delay for browser
 const CONCURRENT_PROCESSING = 3; // Process Base64 conversion in parallel

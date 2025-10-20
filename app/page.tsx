@@ -116,8 +116,6 @@ export default function Home() {
   const { isProcessing, progress, processImages, cancelProcessing } =
     useImageProcessing();
 
-  console.log(isProcessing);
-
   // Settings State (debounced to prevent excessive re-renders)
   const [minTitleWords, setMinTitleWords] = useState(7);
   const [maxTitleWords, setMaxTitleWords] = useState(15);

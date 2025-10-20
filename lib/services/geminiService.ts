@@ -3,7 +3,7 @@
  * No backend needed - all requests go directly from browser to Google AI
  */
 
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 
 export interface ImageData {
   imageBase64: string;
@@ -65,10 +65,10 @@ export async function generateMetadataWithGemini(
   }
 
   // Initialize Google AI with user's API key
-  const genAI = new GoogleGenerativeAI(apiKey.trim());
-  const model = genAI.getGenerativeModel({
-    model: "gemini-2.0-flash-exp"
-  });
+  const genAI = new GoogleGenAI({apiKey: apiKey.trim()});
+  // const model = genAI.getGenerativeModel({
+  //   model: "gemini-2.5-flash"
+  // });
 
   // Build advanced settings instructions
   let advancedInstructions = "";
@@ -162,12 +162,15 @@ Generate metadata for all ${images.length} images now:`;
 
   try {
     // Call Google Gemini API directly from browser
-    const response = await model.generateContent([
-      { text: prompt },
-      ...imageParts
-    ]);
-
-    const responseText = response.response.text();
+    const response = await genAI.models.generateContent({
+      model: "gemini-2.5-flash", // or your preferred model
+      contents: [
+        { text: prompt },
+        ...imageParts
+      ]
+    });
+console.log(response);
+    const responseText = response.candidates?.[0]?.content?.parts?.[0]?.text ?? ""
 
     // Parse JSON from response
     const jsonMatch = responseText.match(/\[[\s\S]*\]/);
