@@ -436,9 +436,9 @@ export default function Home() {
             </div>
             <div className="flex-1">
               <p className="font-bold text-md text-white dark:text-white">
-                Generating premium metadata — Sit back and grab a coffee it will take just 1 or 2 minutes </p>
+                Generating premium metadata — Sit back and grab a coffee ☕☕ when complete we will notify you. </p>
               <p className="text-xs border border-white/30 p-2 rounded-xl dark:bg-[#303030] text-white dark:text-slate-300 mt-1">
-                <span className="text-orange-400">We're using our best model to deliver higher-quality titles &
+                <span className="text-green-400">We're using our best model to deliver higher-quality titles &
                 keywords than other generators</span>. It may take slightly longer than
                 the ETA, but the output is tuned for stock platforms. ETA:{" "}
                 <span className="font-semibold">
