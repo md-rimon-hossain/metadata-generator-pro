@@ -83,6 +83,9 @@ interface MetadataResult {
   description?: string;
   status: "processing" | "ready" | "completed";
   fileSize: string;
+  category?: string;
+  prompt?: string;
+  baseModel?: string;
 }
 
 export default function Home() {
@@ -109,7 +112,10 @@ export default function Home() {
     new Map()
   );
   const [results, setResults] = useState<MetadataResult[]>([]);
-  const [selectedPlatform, setSelectedPlatform] = useState<string>("adobe");
+  // Multi-platform selection
+  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([
+    "adobe",
+  ]);
 
   // Processing Hook
   const { isProcessing, progress, processImages, cancelProcessing } =
@@ -230,7 +236,7 @@ export default function Home() {
     }
 
     await processImages(images, apiKey, {
-      platform: selectedPlatform,
+      platform: selectedPlatforms,
       minTitleWords,
       maxTitleWords,
       minKeywords,
@@ -258,6 +264,9 @@ export default function Home() {
                 keywords: matchedResult.keywords,
                 description: matchedResult.description || "",
                 status: "completed" as const,
+                category: matchedResult.category || "",
+                prompt: matchedResult.prompt || "",
+                baseModel: matchedResult.baseModel || "leonardo",
               };
             }
             return result;
@@ -278,7 +287,7 @@ export default function Home() {
   }, [
     images,
     apiKey,
-    selectedPlatform,
+    selectedPlatforms,
     minTitleWords,
     maxTitleWords,
     minKeywords,
@@ -293,28 +302,76 @@ export default function Home() {
     processImages,
   ]);
 
-  // Export CSV
-  const exportCSV = useCallback(() => {
+  // Multi-platform CSV export
+  const exportAllCSVs = useCallback(() => {
     if (results.length === 0) return;
-    const headers = ["File Name", "Title", "Keywords"];
-    const rows = results
-      .filter((r) => r.status === "completed")
-      .map((r) => {
-        const fileName =
-          exportFormat === "eps"
-            ? r.file.replace(/\.(jpg|jpeg|png|webp)$/i, ".eps")
-            : r.file;
-        return [`"${fileName}"`, `"${r.title}"`, `"${r.keywords.join(", ")}"`];
-      });
-    const csv = [headers, ...rows].map((row) => row.join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `metadata-${Date.now()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }, [results, exportFormat]);
+    selectedPlatforms.forEach((platform) => {
+      let csv = "";
+      let headers : any = [];
+      let rows : any = [];
+      if (["adobe", "shutterstock"].includes(platform)) {
+        headers = ['"Filename"', '"Title"', '"Keywords"'];
+        rows = results
+          .filter((r) => r.status === "completed")
+          .map((r) => [
+            `"${r.file}"`,
+            `"${r.title}"`,
+            `"${r.keywords.join(",")}"`,
+          ]);
+      } else if (
+        [
+          "general",
+          "123rf",
+          "alamy",
+          "depositphotos",
+          "dreamstime",
+          "vecteezy",
+        ].includes(platform)
+      ) {
+        headers = ['"Filename"', '"Title"', '"Description"', '"Keywords"'];
+        rows = results
+          .filter((r) => r.status === "completed")
+          .map((r) => [
+            `"${r.file}"`,
+            `"${r.title}"`,
+            `"${r.description || ""}"`,
+            `"${r.keywords.join(",")}"`,
+          ]);
+      } else if (platform === "freepik") {
+        headers = [
+          '"File name"',
+          '"Title"',
+          '"Keywords"',
+          '"Prompt"',
+          '"Base-Model"',
+        ];
+        rows = results
+          .filter((r) => r.status === "completed")
+          .map((r) => [
+            `"${r.file}"`,
+            `"${r.title}"`,
+            `"${r.keywords.join(",")}"`,
+            `"${r.prompt || ""}"`,
+            `"${r.baseModel || "leonardo"}"`,
+          ]);
+        csv = [headers.join(";"), ...rows.map((row: any) => row.join(";"))].join(
+          "\n"
+        );
+      }
+      if (!csv) {
+        csv = [headers.join(","), ...rows.map((row : any) => row.join(","))].join(
+          "\n"
+        );
+      }
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `metadata-${platform}-${Date.now()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }, [results, selectedPlatforms]);
 
   // Copy to clipboard
   const copyToClipboard = useCallback((text: string, index: number) => {
@@ -473,9 +530,15 @@ export default function Home() {
                   {PLATFORMS.map((platform) => (
                     <button
                       key={platform.id}
-                      onClick={() => setSelectedPlatform(platform.id)}
+                      onClick={() =>
+                        setSelectedPlatforms((prev) =>
+                          prev.includes(platform.id)
+                            ? prev.filter((id) => id !== platform.id)
+                            : [...prev, platform.id]
+                        )
+                      }
                       className={`flex items-center gap-2 rounded-xl p-2 transition-all duration-300 border-2 ${
-                        selectedPlatform === platform.id
+                        selectedPlatforms.includes(platform.id)
                           ? "border-blue-500 bg-blue-50 dark:bg-blue-600/10 scale-105 shadow-lg"
                           : "border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/50 hover:border-gray-400"
                       }`}
@@ -492,13 +555,16 @@ export default function Home() {
                       </div>
                       <span
                         className={`text-xs font-bold ${
-                          selectedPlatform === platform.id
+                          selectedPlatforms.includes(platform.id)
                             ? "text-blue-600 dark:text-blue-400"
                             : "text-gray-700 dark:text-slate-300"
                         }`}
                       >
                         {platform.name}
                       </span>
+                      {selectedPlatforms.includes(platform.id) && (
+                        <CheckCircle2 className="w-4 h-4 text-blue-500 ml-1" />
+                      )}
                     </button>
                   ))}
                 </div>
@@ -565,34 +631,35 @@ export default function Home() {
                       </button>
                       <div className="flex-1 flex justify-end gap-3">
                         {images.length > 0 && (
-                        <Badge className="gap-1.5 px-3 h-10 bg-blue-400 border text-white border-blue-500/30">
-                          <ImageIcon className="w-3.5 h-3.5" />
-                          <span className="font-bold">
-                            {images.length} Selected Images
-                          </span>
-                        </Badge>
-                      )}
-                      {completedCount > 0 && (
-                        <Badge className="gap-1.5 px-3 h-10 bg-green-500 text-white border border-green-500/30">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span className="font-bold">
-                            {completedCount} images completed
-                          </span>
-                        </Badge>
-                      )}
+                          <Badge className="gap-1.5 px-3 h-10 bg-blue-400 border text-white border-blue-500/30">
+                            <ImageIcon className="w-3.5 h-3.5" />
+                            <span className="font-bold">
+                              {images.length} Selected Images
+                            </span>
+                          </Badge>
+                        )}
+                        {completedCount > 0 && (
+                          <Badge className="gap-1.5 px-3 h-10 bg-green-500 text-white border border-green-500/30">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span className="font-bold">
+                              {completedCount} images completed
+                            </span>
+                          </Badge>
+                        )}
                       </div>
                     </div>
-                    <div className="flex justify-between text-sm font-semibold text-gray-800 dark:text-slate-200"></div>
 
-                    <div className="relative flex items-center w-full h-6 bg-gray-200 dark:bg-slate-800 rounded-full overflow-hidden shadow-inner">
-                      <div
-                        className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 transition-all duration-300 rounded-full"
-                        style={{ width: `${progress}%` }}
-                      />
-                      <span className="absolute inset-0 flex items-center justify-center text-xs">
-                        {Math.round(progress)}%
-                      </span>
-                    </div>
+                    {isProcessing && (
+                      <div className="relative flex items-center w-full h-6 bg-gray-200 dark:bg-slate-800 rounded-full overflow-hidden shadow-inner">
+                        <div
+                          className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 transition-all duration-300 rounded-full"
+                          style={{ width: `${progress}%` }}
+                        />
+                        <span className="absolute inset-0 flex items-center justify-center text-xs">
+                          {Math.round(progress)}%
+                        </span>
+                      </div>
+                    )}
 
                     <div className="flex justify-between items-center">
                       <div className="flex gap-3 text-sm font-semibold text-gray-800 dark:text-slate-200">
@@ -649,13 +716,24 @@ export default function Home() {
                           </button>
                         </div>
                         <Button
-                          onClick={exportCSV}
+                          onClick={exportAllCSVs}
                           disabled={completedCount === 0}
                           size="sm"
                           className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white h-10 px-4 font-bold shadow-lg disabled:opacity-50"
                         >
                           <Download className="w-4 h-4 mr-1.5" />
-                          Download CSV ({completedCount})
+                          Download CSVs ({selectedPlatforms.length})
+                          {selectedPlatforms.length > 1 && (
+                            <span className="ml-1 text-xs font-normal">
+                              (Multi-Platform)
+                            </span>
+                          )}
+                          {selectedPlatforms.length === 0 && (
+                            <span className="ml-1 text-xs font-normal">
+                              (No Platform Selected)
+                            </span>
+                          )}
+
                         </Button>
                         <Button
                           onClick={clearImages}
@@ -670,7 +748,7 @@ export default function Home() {
 
                   {/* Results Grid */}
                   <div className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
                       {results.map((result, index) => (
                         <MetadataCard
                           key={`${result.file}-${index}`}
