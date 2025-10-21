@@ -301,10 +301,10 @@ export default function Home() {
     prohibitedWords,
     processImages,
   ]);
-
   // Multi-platform CSV export
   const exportAllCSVs = useCallback(() => {
     if (results.length === 0) return;
+
     selectedPlatforms.forEach((platform) => {
       let csv = "";
       let headers: any = [];
@@ -313,11 +313,18 @@ export default function Home() {
         headers = ['"Filename"', '"Title"', '"Keywords"'];
         rows = results
           .filter((r) => r.status === "completed")
-          .map((r) => [
-            `"${r.file}"`,
-            `"${r.title}"`,
-            `"${r.keywords.join(",")}"`,
-          ]);
+          .map((r) => {
+            const fileName =
+              exportFormat === "eps"
+                ? r.file.replace(/\.(jpg|jpeg|png|webp)$/i, ".eps")
+                : r.file;
+            console.log(fileName);
+            return [
+              `"${fileName}"`,
+              `"${r.title}"`,
+              `"${r.keywords.join(",")}"`,
+            ];
+          });
       } else if (
         [
           "general",
@@ -331,12 +338,18 @@ export default function Home() {
         headers = ['"Filename"', '"Title"', '"Description"', '"Keywords"'];
         rows = results
           .filter((r) => r.status === "completed")
-          .map((r) => [
-            `"${r.file}"`,
-            `"${r.title}"`,
-            `"${r.description || ""}"`,
-            `"${r.keywords.join(",")}"`,
-          ]);
+          .map((r) => {
+            const fileName =
+              exportFormat === "eps"
+                ? r.file.replace(/\.(jpg|jpeg|png|webp)$/i, ".eps")
+                : r.file;
+            return [
+              `"${fileName}"`,
+              `"${r.title}"`,
+              `"${r.description || ""}"`,
+              `"${r.keywords.join(",")}"`,
+            ];
+          });
       } else if (platform === "freepik") {
         headers = [
           '"File name"',
@@ -347,13 +360,19 @@ export default function Home() {
         ];
         rows = results
           .filter((r) => r.status === "completed")
-          .map((r) => [
-            `"${r.file}"`,
-            `"${r.title}"`,
-            `"${r.keywords.join(",")}"`,
-            `"${r.prompt || ""}"`,
-            `"${r.baseModel || "leonardo"}"`,
-          ]);
+          .map((r) => {
+            const fileName =
+              exportFormat === "eps"
+                ? r.file.replace(/\.(jpg|jpeg|png|webp)$/i, ".eps")
+                : r.file;
+            return [
+              `"${fileName}"`,
+              `"${r.title}"`,
+              `"${r.keywords.join(",")}"`,
+              `"${r.prompt || ""}"`,
+              `"${r.baseModel || "leonardo"}"`,
+            ];
+          });
         csv = [
           headers.join(";"),
           ...rows.map((row: any) => row.join(";")),
@@ -373,7 +392,7 @@ export default function Home() {
       a.click();
       URL.revokeObjectURL(url);
     });
-  }, [results, selectedPlatforms]);
+  }, [results, selectedPlatforms, exportFormat]);
 
   // Copy to clipboard
   const copyToClipboard = useCallback((text: string, index: number) => {
@@ -409,6 +428,36 @@ export default function Home() {
         initialApiKey={apiKey}
         onSkip={() => setApiKeySkipped(true)}
       />
+      {isProcessing && (
+        <div className="fixed left-1/2 -translate-50  transform top-60 z-40">
+          <div className="max-w-3xl w-[720px] bg-[#282A2C]   border border-blue-200 dark:border-slate-700 rounded-xl shadow-2xl p-4 flex items-center gap-4">
+            <div className="flex-shrink-0 w-12 h-12 rounded-full bg-gradient-to-br from-purple-600 to-pink-500 flex items-center justify-center text-white">
+              <Loader2 className="w-5 h-5 animate-spin" />
+            </div>
+            <div className="flex-1">
+              <p className="font-bold text-md text-white dark:text-white">
+                Generating premium metadata — Sit back and grab a coffee it will take just 1 or 2 minutes </p>
+              <p className="text-xs border border-white/30 p-2 rounded-xl dark:bg-[#303030] text-white dark:text-slate-300 mt-1">
+                <span className="text-orange-400">We're using our best model to deliver higher-quality titles &
+                keywords than other generators</span>. It may take slightly longer than
+                the ETA, but the output is tuned for stock platforms. ETA:{" "}
+                <span className="font-semibold">
+                  {Math.max(0, (images.length - completedCount) * 2)}s
+                </span>
+              </p>
+              <p className="text-[11px] text-gray-200 dark:text-slate-400 mt-2">
+                Pro tip: silhouette mode and custom prompts make results even
+                better.
+              </p>
+            </div>
+            <div className="flex-shrink-0 text-sm text-gray-700 dark:text-slate-300">
+              <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-800/30 dark:text-blue-200">
+                Premium Mode
+              </Badge>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-gray-900 dark:text-white transition-all duration-500">
         {/* Completion Alert */}
         {showCompletionAlert && (
@@ -478,7 +527,9 @@ export default function Home() {
                     apiKeyValidated ? "text-green-600" : "text-red-600"
                   }`}
                 />
-                <span>{apiKeyValidated ? "Your are All set" : "Add API Key"}</span>
+                <span>
+                  {apiKeyValidated ? "Your are All set" : "Add API Key"}
+                </span>
               </button>
               <Button
                 variant="ghost"
@@ -648,44 +699,7 @@ export default function Home() {
                         )}
                       </button>
                       {/* Processing reassurance banner */}
-                      {isProcessing && (
-                        <div className="absolute left-1/2 transform -translate-x-1/2 top-0 z-40">
-                          <div className="max-w-3xl w-[720px] bg-[#282A2C]   border border-blue-200 dark:border-slate-700 rounded-xl shadow-2xl p-4 flex items-center gap-4">
-                            <div className="flex-shrink-0 w-12 h-12 rounded-full bg-gradient-to-br from-purple-600 to-pink-500 flex items-center justify-center text-white">
-                              <Loader2 className="w-5 h-5 animate-spin" />
-                            </div>
-                            <div className="flex-1">
-                              <p className="font-bold text-md text-white dark:text-white">
-                                Crafting premium metadata — sit back, we got
-                                this.
-                              </p>
-                              <p className="text-xs border border-white/30 p-2 rounded-xl dark:bg-[#303030] text-white dark:text-slate-300 mt-1">
-                                We re using our best model to deliver
-                                higher-quality titles & keywords than other
-                                generators. It may take slightly longer than the
-                                ETA, but the output is tuned for stock
-                                platforms. ETA:{" "}
-                                <span className="font-semibold">
-                                  {Math.max(
-                                    0,
-                                    (images.length - completedCount) * 2
-                                  )}
-                                  s
-                                </span>
-                              </p>
-                              <p className="text-[11px] text-gray-200 dark:text-slate-400 mt-2">
-                                Pro tip: silhouette mode and custom prompts make
-                                results even better.
-                              </p>
-                            </div>
-                            <div className="flex-shrink-0 text-sm text-gray-700 dark:text-slate-300">
-                              <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-800/30 dark:text-blue-200">
-                                Premium Mode
-                              </Badge>
-                            </div>
-                          </div>
-                        </div>
-                      )}
+
                       <div className="flex-1 flex justify-end gap-3">
                         {images.length > 0 && (
                           <Badge className="gap-1.5 px-3 h-10 bg-blue-400 border text-white border-blue-500/30">
@@ -753,8 +767,8 @@ export default function Home() {
                           </Label>
                           <button
                             onClick={() =>
-                              setExportFormat(
-                                exportFormat === "eps" ? "" : "eps"
+                              setExportFormat((prev) =>
+                                prev === "eps" ? "" : "eps"
                               )
                             }
                             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-all ${
