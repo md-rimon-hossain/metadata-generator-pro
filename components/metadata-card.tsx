@@ -20,6 +20,7 @@ interface MetadataCardProps {
   };
   index: number;
   isProcessing: boolean;
+  setIsProcessing?: (processing: boolean) => void;
   copiedIndex: number | null;
   onCopy: (text: string, index: number) => void;
   onRemove: (index: number) => void;

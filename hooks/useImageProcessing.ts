@@ -223,6 +223,6 @@ export const useImageProcessing = (): UseImageProcessingReturn => {
     progress,
     error,
     processImages,
-    cancelProcessing
+    cancelProcessing,
   };
 };
