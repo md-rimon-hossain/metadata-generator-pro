@@ -428,6 +428,36 @@ export default function Home() {
         initialApiKey={apiKey}
         onSkip={() => setApiKeySkipped(true)}
       />
+      {isProcessing && (
+        <div className="fixed left-1/2 -translate-50  transform top-60 z-40">
+          <div className="max-w-3xl w-[720px] bg-[#282A2C]   border border-blue-200 dark:border-slate-700 rounded-xl shadow-2xl p-4 flex items-center gap-4">
+            <div className="flex-shrink-0 w-12 h-12 rounded-full bg-gradient-to-br from-purple-600 to-pink-500 flex items-center justify-center text-white">
+              <Loader2 className="w-5 h-5 animate-spin" />
+            </div>
+            <div className="flex-1">
+              <p className="font-bold text-md text-white dark:text-white">
+                Generating premium metadata — Sit back and grab a coffee it will take just 1 or 2 minutes </p>
+              <p className="text-xs border border-white/30 p-2 rounded-xl dark:bg-[#303030] text-white dark:text-slate-300 mt-1">
+                <span className="text-orange-400">We're using our best model to deliver higher-quality titles &
+                keywords than other generators</span>. It may take slightly longer than
+                the ETA, but the output is tuned for stock platforms. ETA:{" "}
+                <span className="font-semibold">
+                  {Math.max(0, (images.length - completedCount) * 2)}s
+                </span>
+              </p>
+              <p className="text-[11px] text-gray-200 dark:text-slate-400 mt-2">
+                Pro tip: silhouette mode and custom prompts make results even
+                better.
+              </p>
+            </div>
+            <div className="flex-shrink-0 text-sm text-gray-700 dark:text-slate-300">
+              <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-800/30 dark:text-blue-200">
+                Premium Mode
+              </Badge>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-gray-900 dark:text-white transition-all duration-500">
         {/* Completion Alert */}
         {showCompletionAlert && (
@@ -669,44 +699,7 @@ export default function Home() {
                         )}
                       </button>
                       {/* Processing reassurance banner */}
-                      {isProcessing && (
-                        <div className="absolute left-1/2 transform -translate-x-1/2 top-0 z-40">
-                          <div className="max-w-3xl w-[720px] bg-[#282A2C]   border border-blue-200 dark:border-slate-700 rounded-xl shadow-2xl p-4 flex items-center gap-4">
-                            <div className="flex-shrink-0 w-12 h-12 rounded-full bg-gradient-to-br from-purple-600 to-pink-500 flex items-center justify-center text-white">
-                              <Loader2 className="w-5 h-5 animate-spin" />
-                            </div>
-                            <div className="flex-1">
-                              <p className="font-bold text-md text-white dark:text-white">
-                                Crafting premium metadata — sit back, we got
-                                this.
-                              </p>
-                              <p className="text-xs border border-white/30 p-2 rounded-xl dark:bg-[#303030] text-white dark:text-slate-300 mt-1">
-                                We re using our best model to deliver
-                                higher-quality titles & keywords than other
-                                generators. It may take slightly longer than the
-                                ETA, but the output is tuned for stock
-                                platforms. ETA:{" "}
-                                <span className="font-semibold">
-                                  {Math.max(
-                                    0,
-                                    (images.length - completedCount) * 2
-                                  )}
-                                  s
-                                </span>
-                              </p>
-                              <p className="text-[11px] text-gray-200 dark:text-slate-400 mt-2">
-                                Pro tip: silhouette mode and custom prompts make
-                                results even better.
-                              </p>
-                            </div>
-                            <div className="flex-shrink-0 text-sm text-gray-700 dark:text-slate-300">
-                              <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-800/30 dark:text-blue-200">
-                                Premium Mode
-                              </Badge>
-                            </div>
-                          </div>
-                        </div>
-                      )}
+
                       <div className="flex-1 flex justify-end gap-3">
                         {images.length > 0 && (
                           <Badge className="gap-1.5 px-3 h-10 bg-blue-400 border text-white border-blue-500/30">

@@ -68,14 +68,20 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  themeColor: "#0ea5e9",
-  viewport: { width: "device-width", initialScale: 1 },
   icons: {
     icon: "/favicon.svg",
     apple: "/apple-touch-icon.png",
     other: [{ rel: "manifest", url: "/site.webmanifest" }],
   },
 };
+
+// Next.js recommends exporting viewport and themeColor via generateViewport
+export function generateViewport() {
+  return {
+    viewport: { width: "device-width", initialScale: 1 },
+    themeColor: "#0ea5e9",
+  };
+}
 
 export default function RootLayout({
   children,
