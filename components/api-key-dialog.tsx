@@ -14,12 +14,22 @@ function ConfirmClearModal({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
-      <div className="bg-slate-900 border border-slate-700 rounded-xl p-8 max-w-sm w-full text-center shadow-2xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-clear-title"
+        className="bg-slate-900 border border-slate-700 rounded-xl p-6 max-w-sm w-full text-center shadow-2xl"
+      >
         <AlertCircle className="mx-auto mb-3 w-8 h-8 text-red-400" />
-        <h3 className="text-lg font-bold text-white mb-2">Remove API Key?</h3>
-        <p className="text-slate-300 mb-4">
-          If you clear your API key, you will not be able to generate metadata
-          until you enter a new valid key. Are you sure you want to remove it?
+        <h3
+          id="confirm-clear-title"
+          className="text-lg font-bold text-white mb-2"
+        >
+          Remove saved API key?
+        </h3>
+        <p className="text-slate-300 mb-4 text-sm">
+          Clearing the saved API key will stop metadata generation until a new
+          valid key is entered. This action cannot be undone locally.
         </p>
         <div className="flex gap-3 justify-center mt-4">
           <Button
@@ -27,7 +37,7 @@ function ConfirmClearModal({
             variant="outline"
             className="border-slate-700 text-slate-300"
           >
-            Cancel
+            Keep Key
           </Button>
           <Button
             onClick={onConfirm}
@@ -152,12 +162,18 @@ export function ApiKeyDialog(props: ApiKeyDialogProps) {
         onCancel={cancelClearApiKey}
       />
       <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div className="relative w-full max-w-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border border-slate-700 rounded-xl shadow-2xl overflow-hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="apikey-title"
+          className="relative w-full max-w-2xl bg-[#282A2C] border border-slate-700 rounded-xl shadow-2xl overflow-hidden"
+        >
           {/* Close button */}
           <button
             onClick={() => onOpenChange(false)}
             className="absolute top-4 right-4 p-2 rounded-lg hover:bg-slate-700 transition-colors text-slate-400 hover:text-white"
             disabled={isValidating}
+            aria-label="Close API Key dialog"
           >
             <X className="w-5 h-5" />
           </button>
@@ -169,65 +185,64 @@ export function ApiKeyDialog(props: ApiKeyDialogProps) {
                 <Key className="w-6 h-6 text-purple-400" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-white">
-                  Set Up Your API Key
+                <h2 id="apikey-title" className="text-2xl font-bold text-white">
+                  Connect your Google Gemini API Key
                 </h2>
-                <p className="text-slate-300 text-base leading-relaxed">
-                  To generate professional metadata, you'll need a free Google
-                  Gemini API key. Don't worry - it takes less than 2 minutes to
-                  get one!
+                <p className="text-slate-300 text-sm leading-relaxed">
+                  A short, secure setup to unlock high-quality, platform-ready
+                  metadata. This only stores the key locally in your browser.
                 </p>
               </div>
             </div>
 
-            {/* Benefits Section */}
-            <div className="grid grid-cols-1 gap-3 my-6">
-              <div className="flex items-start gap-3 p-3 rounded-lg bg-slate-800/50 border border-slate-700">
-                <Sparkles className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
-                <div>
+            {/* Benefits Section (concise, professional) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 my-6">
+              <div className="flex flex-col gap-2 p-3 rounded-lg bg-slate-800/50 border border-slate-700">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-yellow-400" />
                   <h4 className="font-semibold text-white text-sm">
-                    Your Own API Key
+                    Higher quality
                   </h4>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Generate unlimited metadata using your own secure Gemini API key—powered by Meta Boost AI 😉😎!
-                  </p>
                 </div>
+                <p className="text-xs text-slate-400">
+                  Direct access to premium models tuned for titles, descriptions
+                  & keywords.
+                </p>
               </div>
-              <div className="flex items-start gap-3 p-3 rounded-lg bg-slate-800/50 border border-slate-700">
-                <Shield className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
-                <div>
+              <div className="flex flex-col gap-2 p-3 rounded-lg bg-slate-800/50 border border-slate-700">
+                <div className="flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-green-400" />
                   <h4 className="font-semibold text-white text-sm">
-                    100% Secure & Private
+                    Private by default
                   </h4>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Your API key is stored only in your browser - we never see
-                    or store it
-                  </p>
                 </div>
+                <p className="text-xs text-slate-400">
+                  Your key never leaves your browser — we don't send it to our
+                  servers.
+                </p>
               </div>
-              <div className="flex items-start gap-3 p-3 rounded-lg bg-slate-800/50 border border-slate-700">
-                <Zap className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
-                <div>
+              <div className="flex flex-col gap-2 p-3 rounded-lg bg-slate-800/50 border border-slate-700">
+                <div className="flex items-center gap-2">
+                  <Zap className="w-5 h-5 text-blue-400" />
                   <h4 className="font-semibold text-white text-sm">
-                    Best Quality Results
+                    Fast & flexible
                   </h4>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Direct access to Google's latest Gemini 2.0 Flash model for
-                    premium metadata
-                  </p>
                 </div>
+                <p className="text-xs text-slate-400">
+                  Works with advanced features (silhouette mode, custom prompts)
+                  for precise results.
+                </p>
               </div>
             </div>
 
-            {/* API Key Input */}
-            <div className="space-y-3">
-              {/* Cleared message */}
+            {/* Clear instructions + Input */}
+            <div className="space-y-4">
               {cleared && (
                 <div className="flex items-start gap-2 p-3 rounded-lg bg-yellow-900/20 border border-yellow-500/50">
                   <AlertCircle className="h-4 w-4 text-yellow-400" />
                   <span className="text-yellow-200 text-sm">
-                    API key removed. You must enter a new valid key to use the
-                    app.
+                    Saved API key removed. Enter a new key to resume metadata
+                    generation.
                   </span>
                 </div>
               )}
@@ -236,7 +251,7 @@ export function ApiKeyDialog(props: ApiKeyDialogProps) {
                 htmlFor="api-key"
                 className="text-sm font-semibold text-white"
               >
-                Enter Your API Key
+                Paste your Google Gemini API key
               </Label>
               <div className="relative">
                 <Input
@@ -253,9 +268,10 @@ export function ApiKeyDialog(props: ApiKeyDialogProps) {
                       handleValidate();
                     }
                   }}
-                  placeholder="AIza..."
+                  placeholder="Paste API key here"
                   className="font-mono text-sm bg-slate-900 border-slate-700 text-white placeholder:text-slate-500 focus:ring-2 focus:ring-purple-500 focus:border-transparent pr-10"
                   disabled={isValidating}
+                  aria-describedby="api-key-help"
                 />
                 <button
                   type="button"
@@ -273,16 +289,19 @@ export function ApiKeyDialog(props: ApiKeyDialogProps) {
                 </button>
               </div>
 
-              {/* Quick Format Check */}
+              <p id="api-key-help" className="text-xs text-slate-400">
+                The key is stored only in your browser. It should start with{" "}
+                <span className="font-mono">AIza</span> for Google API keys.
+              </p>
+
               {apiKey && !isValidating && !success && !error && (
                 <p className="text-xs text-slate-400">
                   {apiKey.startsWith("AIza")
-                    ? "✓ Format looks good"
-                    : "⚠ API key should start with 'AIza'"}
+                    ? "Format looks good"
+                    : "Key format looks unusual"}
                 </p>
               )}
 
-              {/* Error Message */}
               {error && (
                 <div className="flex items-start gap-2 p-3 rounded-lg bg-red-900/20 border border-red-500/50">
                   <AlertCircle className="h-4 w-4 text-red-400" />
@@ -290,49 +309,27 @@ export function ApiKeyDialog(props: ApiKeyDialogProps) {
                 </div>
               )}
 
-              {/* Success Message */}
               {success && (
                 <div className="flex items-start gap-2 p-3 rounded-lg bg-green-900/20 border border-green-500/50">
                   <CheckCircle2 className="h-4 w-4 text-green-400" />
                   <span className="text-green-300 text-sm">
-                    API key validated successfully! Redirecting...
+                    API key validated and saved locally.
                   </span>
                 </div>
               )}
             </div>
 
-            {/* How to Get API Key */}
+            {/* Step-by-step small guide */}
             <div className="p-4 rounded-lg bg-slate-800/50 border border-slate-700 mt-6">
-              <h4 className="font-semibold text-white text-sm mb-3 flex items-center gap-2">
-                <ExternalLink className="w-4 h-4" />
-                How to Get Your Free API Key
+              <h4 className="font-semibold text-white text-sm mb-3">
+                Quick start — 4 steps
               </h4>
-              <ol className="space-y-2 text-xs text-slate-300">
-                <li className="flex gap-2">
-                  <span className="font-bold text-purple-400">1.</span>
-                  <span>
-                    Visit{" "}
-                    <a
-                      href="https://aistudio.google.com/app/apikey"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-400 hover:text-blue-300 underline"
-                    >
-                      Google AI Studio
-                    </a>
-                  </span>
-                </li>
-                <li className="flex gap-2">
-                  <span className="font-bold text-purple-400">2.</span>
-                  <span>Sign in with your Google account</span>
-                </li>
-                <li className="flex gap-2">
-                  <span className="font-bold text-purple-400">3.</span>
-                  <span>Click "Create API Key" button</span>
-                </li>
-                <li className="flex gap-2">
-                  <span className="font-bold text-purple-400">4.</span>
-                  <span>Copy the key and paste it above</span>
+              <ol className="space-y-2 text-xs text-slate-300 list-decimal list-inside">
+                <li>Open Google AI Studio (link below).</li>
+                <li>Create a new API key in your account.</li>
+                <li>Copy the key and paste it into the field above.</li>
+                <li>
+                  Click <strong>Validate & Continue</strong> to save locally.
                 </li>
               </ol>
               <a
@@ -341,7 +338,7 @@ export function ApiKeyDialog(props: ApiKeyDialogProps) {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 mt-3 px-3 py-1.5 rounded-md bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition-colors"
               >
-                Get Your Free API Key
+                Get your free API key
                 <ExternalLink className="w-3 h-3" />
               </a>
             </div>
@@ -355,7 +352,7 @@ export function ApiKeyDialog(props: ApiKeyDialogProps) {
                 className="border-red-500 text-red-300 hover:bg-red-900/30 hover:text-white"
                 disabled={isValidating || !apiKey}
               >
-                Clear API Key
+                Remove saved key
               </Button>
               <Button
                 type="button"
@@ -364,7 +361,9 @@ export function ApiKeyDialog(props: ApiKeyDialogProps) {
                 disabled={isValidating}
                 className="bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white"
               >
-                Skip for Now
+                {
+                  apiKey.trim() ? "You are All set Skip for now." : "Skip for now"
+                }
               </Button>
               <Button
                 type="button"
@@ -380,7 +379,7 @@ export function ApiKeyDialog(props: ApiKeyDialogProps) {
                 ) : (
                   <>
                     <CheckCircle2 className="w-4 h-4 mr-2" />
-                    Validate & Continue
+                    Validate & continue
                   </>
                 )}
               </Button>

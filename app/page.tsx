@@ -455,20 +455,31 @@ export default function Home() {
             </div>
 
             <div className="flex items-center gap-3">
-              <Button
-                variant="ghost"
-                size="sm"
+              {/* API Key status pill */}
+              <button
                 onClick={() => {
                   setApiKeySkipped(false);
                   setShowApiKeyDialog(true);
                 }}
-                className="text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800 relative"
+                title={
+                  apiKeyValidated
+                    ? "API key configured — using our best model for higher-quality metadata. Click to update."
+                    : "No API key found — required to generate metadata. Click to add."
+                }
+                aria-label={apiKeyValidated ? "API key set" : "Enter API key"}
+                className={`flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium border transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                  apiKeyValidated
+                    ? "bg-green-50 text-green-800 border-green-200 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-200"
+                    : "bg-red-50 text-red-800 border-red-200 hover:bg-red-100 dark:bg-red-900/30 dark:text-red-200"
+                }`}
               >
-                <Settings className="w-4 h-4" />
-                {apiKeyValidated && (
-                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white dark:border-slate-900" />
-                )}
-              </Button>
+                <Key
+                  className={`w-4 h-4 ${
+                    apiKeyValidated ? "text-green-600" : "text-red-600"
+                  }`}
+                />
+                <span>{apiKeyValidated ? "Your are All set" : "Add API Key"}</span>
+              </button>
               <Button
                 variant="ghost"
                 size="sm"
@@ -645,13 +656,15 @@ export default function Home() {
                             </div>
                             <div className="flex-1">
                               <p className="font-bold text-md text-white dark:text-white">
-                                Cooking premium metadata — grab a coffee ☕
+                                Crafting premium metadata — sit back, we got
+                                this.
                               </p>
                               <p className="text-xs border border-white/30 p-2 rounded-xl dark:bg-[#303030] text-white dark:text-slate-300 mt-1">
-                                <span className="font-bold">We're using our best model to generate metadata
-                                that beats other generators</span> — it may take a bit
-                                longer than the ETA, but the results are worth
-                                it. ETA:{" "}
+                                We re using our best model to deliver
+                                higher-quality titles & keywords than other
+                                generators. It may take slightly longer than the
+                                ETA, but the output is tuned for stock
+                                platforms. ETA:{" "}
                                 <span className="font-semibold">
                                   {Math.max(
                                     0,
@@ -661,9 +674,8 @@ export default function Home() {
                                 </span>
                               </p>
                               <p className="text-[11px] text-gray-200 dark:text-slate-400 mt-2">
-                                 We got you covered with advanced features like
-                                silhouette mode, custom prompts, and more.
-                                Tailor the metadata to your needs with ease!
+                                Pro tip: silhouette mode and custom prompts make
+                                results even better.
                               </p>
                             </div>
                             <div className="flex-shrink-0 text-sm text-gray-700 dark:text-slate-300">

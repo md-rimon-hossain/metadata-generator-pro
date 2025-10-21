@@ -82,12 +82,12 @@ const SliderControl = memo(
     return (
       <div className="shadow-sm px-2">
         <div className="flex  justify-between ">
-          <Label className="text-sm text-gray-700 dark:text-slate-300 flex items-center g font-medium select-none">
+          <Label className="text-sm text-gray-700 dark:text-slate-300 flex items-center  font-medium select-none">
             
             {label}
           </Label>
           <span
-            className={`text-xs font-semibold  rounded bg-${color}-100 dark:bg-${color}-900/30 text-${color}-700 dark:text-${color}-400 select-none`}
+            className={`text-xs font-semibold  rounded  dark:bg-${color}-900/30 text-${color}-700 dark:text-${color}-400 select-none`}
           >
             {value}
           </span>
@@ -98,7 +98,7 @@ const SliderControl = memo(
           max={max}
           value={value}
           onChange={handleChange}
-          className={`w-full h-1 rounded-full p-0 m-0 appearance-none cursor-pointer accent-${color}-600`}
+          className={`w-full h-2 rounded-full p-0 m-0 appearance-none cursor-pointer accent-${color}-600`}
           style={{ background: bg,  }}
         />
       </div>
