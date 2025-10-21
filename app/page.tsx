@@ -301,10 +301,10 @@ export default function Home() {
     prohibitedWords,
     processImages,
   ]);
-
   // Multi-platform CSV export
   const exportAllCSVs = useCallback(() => {
     if (results.length === 0) return;
+
     selectedPlatforms.forEach((platform) => {
       let csv = "";
       let headers: any = [];
@@ -313,11 +313,18 @@ export default function Home() {
         headers = ['"Filename"', '"Title"', '"Keywords"'];
         rows = results
           .filter((r) => r.status === "completed")
-          .map((r) => [
-            `"${r.file}"`,
-            `"${r.title}"`,
-            `"${r.keywords.join(",")}"`,
-          ]);
+          .map((r) => {
+            const fileName =
+              exportFormat === "eps"
+                ? r.file.replace(/\.(jpg|jpeg|png|webp)$/i, ".eps")
+                : r.file;
+            console.log(fileName);
+            return [
+              `"${fileName}"`,
+              `"${r.title}"`,
+              `"${r.keywords.join(",")}"`,
+            ];
+          });
       } else if (
         [
           "general",
@@ -331,12 +338,18 @@ export default function Home() {
         headers = ['"Filename"', '"Title"', '"Description"', '"Keywords"'];
         rows = results
           .filter((r) => r.status === "completed")
-          .map((r) => [
-            `"${r.file}"`,
-            `"${r.title}"`,
-            `"${r.description || ""}"`,
-            `"${r.keywords.join(",")}"`,
-          ]);
+          .map((r) => {
+            const fileName =
+              exportFormat === "eps"
+                ? r.file.replace(/\.(jpg|jpeg|png|webp)$/i, ".eps")
+                : r.file;
+            return [
+              `"${fileName}"`,
+              `"${r.title}"`,
+              `"${r.description || ""}"`,
+              `"${r.keywords.join(",")}"`,
+            ];
+          });
       } else if (platform === "freepik") {
         headers = [
           '"File name"',
@@ -347,13 +360,19 @@ export default function Home() {
         ];
         rows = results
           .filter((r) => r.status === "completed")
-          .map((r) => [
-            `"${r.file}"`,
-            `"${r.title}"`,
-            `"${r.keywords.join(",")}"`,
-            `"${r.prompt || ""}"`,
-            `"${r.baseModel || "leonardo"}"`,
-          ]);
+          .map((r) => {
+            const fileName =
+              exportFormat === "eps"
+                ? r.file.replace(/\.(jpg|jpeg|png|webp)$/i, ".eps")
+                : r.file;
+            return [
+              `"${fileName}"`,
+              `"${r.title}"`,
+              `"${r.keywords.join(",")}"`,
+              `"${r.prompt || ""}"`,
+              `"${r.baseModel || "leonardo"}"`,
+            ];
+          });
         csv = [
           headers.join(";"),
           ...rows.map((row: any) => row.join(";")),
@@ -373,7 +392,7 @@ export default function Home() {
       a.click();
       URL.revokeObjectURL(url);
     });
-  }, [results, selectedPlatforms]);
+  }, [results, selectedPlatforms, exportFormat]);
 
   // Copy to clipboard
   const copyToClipboard = useCallback((text: string, index: number) => {
@@ -478,7 +497,9 @@ export default function Home() {
                     apiKeyValidated ? "text-green-600" : "text-red-600"
                   }`}
                 />
-                <span>{apiKeyValidated ? "Your are All set" : "Add API Key"}</span>
+                <span>
+                  {apiKeyValidated ? "Your are All set" : "Add API Key"}
+                </span>
               </button>
               <Button
                 variant="ghost"
@@ -753,8 +774,8 @@ export default function Home() {
                           </Label>
                           <button
                             onClick={() =>
-                              setExportFormat(
-                                exportFormat === "eps" ? "" : "eps"
+                              setExportFormat((prev) =>
+                                prev === "eps" ? "" : "eps"
                               )
                             }
                             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-all ${
