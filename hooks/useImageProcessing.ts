@@ -27,7 +27,7 @@ interface UseImageProcessingReturn {
 }
 
 interface ProcessConfig {
-  platform: string;
+  platform: string | string[];
   minTitleWords: number;
   maxTitleWords: number;
   minKeywords: number;
@@ -223,6 +223,6 @@ export const useImageProcessing = (): UseImageProcessingReturn => {
     progress,
     error,
     processImages,
-    cancelProcessing
+    cancelProcessing,
   };
 };

@@ -83,6 +83,9 @@ interface MetadataResult {
   description?: string;
   status: "processing" | "ready" | "completed";
   fileSize: string;
+  category?: string;
+  prompt?: string;
+  baseModel?: string;
 }
 
 export default function Home() {
@@ -109,7 +112,10 @@ export default function Home() {
     new Map()
   );
   const [results, setResults] = useState<MetadataResult[]>([]);
-  const [selectedPlatform, setSelectedPlatform] = useState<string>("adobe");
+  // Multi-platform selection
+  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([
+    "adobe",
+  ]);
 
   // Processing Hook
   const { isProcessing, progress, processImages, cancelProcessing } =
@@ -230,7 +236,7 @@ export default function Home() {
     }
 
     await processImages(images, apiKey, {
-      platform: selectedPlatform,
+      platform: selectedPlatforms,
       minTitleWords,
       maxTitleWords,
       minKeywords,
@@ -258,6 +264,9 @@ export default function Home() {
                 keywords: matchedResult.keywords,
                 description: matchedResult.description || "",
                 status: "completed" as const,
+                category: matchedResult.category || "",
+                prompt: matchedResult.prompt || "",
+                baseModel: matchedResult.baseModel || "leonardo",
               };
             }
             return result;
@@ -278,7 +287,7 @@ export default function Home() {
   }, [
     images,
     apiKey,
-    selectedPlatform,
+    selectedPlatforms,
     minTitleWords,
     maxTitleWords,
     minKeywords,
@@ -293,28 +302,78 @@ export default function Home() {
     processImages,
   ]);
 
-  // Export CSV
-  const exportCSV = useCallback(() => {
+  // Multi-platform CSV export
+  const exportAllCSVs = useCallback(() => {
     if (results.length === 0) return;
-    const headers = ["File Name", "Title", "Keywords"];
-    const rows = results
-      .filter((r) => r.status === "completed")
-      .map((r) => {
-        const fileName =
-          exportFormat === "eps"
-            ? r.file.replace(/\.(jpg|jpeg|png|webp)$/i, ".eps")
-            : r.file;
-        return [`"${fileName}"`, `"${r.title}"`, `"${r.keywords.join(", ")}"`];
-      });
-    const csv = [headers, ...rows].map((row) => row.join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `metadata-${Date.now()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }, [results, exportFormat]);
+    selectedPlatforms.forEach((platform) => {
+      let csv = "";
+      let headers: any = [];
+      let rows: any = [];
+      if (["adobe", "shutterstock"].includes(platform)) {
+        headers = ['"Filename"', '"Title"', '"Keywords"'];
+        rows = results
+          .filter((r) => r.status === "completed")
+          .map((r) => [
+            `"${r.file}"`,
+            `"${r.title}"`,
+            `"${r.keywords.join(",")}"`,
+          ]);
+      } else if (
+        [
+          "general",
+          "123rf",
+          "alamy",
+          "depositphotos",
+          "dreamstime",
+          "vecteezy",
+        ].includes(platform)
+      ) {
+        headers = ['"Filename"', '"Title"', '"Description"', '"Keywords"'];
+        rows = results
+          .filter((r) => r.status === "completed")
+          .map((r) => [
+            `"${r.file}"`,
+            `"${r.title}"`,
+            `"${r.description || ""}"`,
+            `"${r.keywords.join(",")}"`,
+          ]);
+      } else if (platform === "freepik") {
+        headers = [
+          '"File name"',
+          '"Title"',
+          '"Keywords"',
+          '"Prompt"',
+          '"Base-Model"',
+        ];
+        rows = results
+          .filter((r) => r.status === "completed")
+          .map((r) => [
+            `"${r.file}"`,
+            `"${r.title}"`,
+            `"${r.keywords.join(",")}"`,
+            `"${r.prompt || ""}"`,
+            `"${r.baseModel || "leonardo"}"`,
+          ]);
+        csv = [
+          headers.join(";"),
+          ...rows.map((row: any) => row.join(";")),
+        ].join("\n");
+      }
+      if (!csv) {
+        csv = [
+          headers.join(","),
+          ...rows.map((row: any) => row.join(",")),
+        ].join("\n");
+      }
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `metadata-${platform}-${Date.now()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }, [results, selectedPlatforms]);
 
   // Copy to clipboard
   const copyToClipboard = useCallback((text: string, index: number) => {
@@ -396,20 +455,31 @@ export default function Home() {
             </div>
 
             <div className="flex items-center gap-3">
-              <Button
-                variant="ghost"
-                size="sm"
+              {/* API Key status pill */}
+              <button
                 onClick={() => {
                   setApiKeySkipped(false);
                   setShowApiKeyDialog(true);
                 }}
-                className="text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800 relative"
+                title={
+                  apiKeyValidated
+                    ? "API key configured — using our best model for higher-quality metadata. Click to update."
+                    : "No API key found — required to generate metadata. Click to add."
+                }
+                aria-label={apiKeyValidated ? "API key set" : "Enter API key"}
+                className={`flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium border transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                  apiKeyValidated
+                    ? "bg-green-50 text-green-800 border-green-200 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-200"
+                    : "bg-red-50 text-red-800 border-red-200 hover:bg-red-100 dark:bg-red-900/30 dark:text-red-200"
+                }`}
               >
-                <Settings className="w-4 h-4" />
-                {apiKeyValidated && (
-                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white dark:border-slate-900" />
-                )}
-              </Button>
+                <Key
+                  className={`w-4 h-4 ${
+                    apiKeyValidated ? "text-green-600" : "text-red-600"
+                  }`}
+                />
+                <span>{apiKeyValidated ? "Your are All set" : "Add API Key"}</span>
+              </button>
               <Button
                 variant="ghost"
                 size="sm"
@@ -473,9 +543,15 @@ export default function Home() {
                   {PLATFORMS.map((platform) => (
                     <button
                       key={platform.id}
-                      onClick={() => setSelectedPlatform(platform.id)}
+                      onClick={() =>
+                        setSelectedPlatforms((prev) =>
+                          prev.includes(platform.id)
+                            ? prev.filter((id) => id !== platform.id)
+                            : [...prev, platform.id]
+                        )
+                      }
                       className={`flex items-center gap-2 rounded-xl p-2 transition-all duration-300 border-2 ${
-                        selectedPlatform === platform.id
+                        selectedPlatforms.includes(platform.id)
                           ? "border-blue-500 bg-blue-50 dark:bg-blue-600/10 scale-105 shadow-lg"
                           : "border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/50 hover:border-gray-400"
                       }`}
@@ -492,13 +568,16 @@ export default function Home() {
                       </div>
                       <span
                         className={`text-xs font-bold ${
-                          selectedPlatform === platform.id
+                          selectedPlatforms.includes(platform.id)
                             ? "text-blue-600 dark:text-blue-400"
                             : "text-gray-700 dark:text-slate-300"
                         }`}
                       >
                         {platform.name}
                       </span>
+                      {selectedPlatforms.includes(platform.id) && (
+                        <CheckCircle2 className="w-4 h-4 text-blue-500 ml-1" />
+                      )}
                     </button>
                   ))}
                 </div>
@@ -542,7 +621,12 @@ export default function Home() {
                       <div className="flex-1"></div>
                       <button
                         onClick={handleProcessImages}
-                        disabled={isProcessing || !apiKey.trim()}
+                        disabled={
+                          isProcessing ||
+                          !apiKey.trim() ||
+                          images.length === 0 ||
+                          completedCount === images.length
+                        }
                         className="flex-1 flex items-center justify-center h-10 px-6 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold text-base shadow-xl rounded-full disabled:opacity-50  gap-2 h"
                       >
                         {isProcessing ? (
@@ -563,36 +647,76 @@ export default function Home() {
                           </>
                         )}
                       </button>
+                      {/* Processing reassurance banner */}
+                      {isProcessing && (
+                        <div className="absolute left-1/2 transform -translate-x-1/2 top-0 z-40">
+                          <div className="max-w-3xl w-[720px] bg-[#282A2C]   border border-blue-200 dark:border-slate-700 rounded-xl shadow-2xl p-4 flex items-center gap-4">
+                            <div className="flex-shrink-0 w-12 h-12 rounded-full bg-gradient-to-br from-purple-600 to-pink-500 flex items-center justify-center text-white">
+                              <Loader2 className="w-5 h-5 animate-spin" />
+                            </div>
+                            <div className="flex-1">
+                              <p className="font-bold text-md text-white dark:text-white">
+                                Crafting premium metadata — sit back, we got
+                                this.
+                              </p>
+                              <p className="text-xs border border-white/30 p-2 rounded-xl dark:bg-[#303030] text-white dark:text-slate-300 mt-1">
+                                We re using our best model to deliver
+                                higher-quality titles & keywords than other
+                                generators. It may take slightly longer than the
+                                ETA, but the output is tuned for stock
+                                platforms. ETA:{" "}
+                                <span className="font-semibold">
+                                  {Math.max(
+                                    0,
+                                    (images.length - completedCount) * 2
+                                  )}
+                                  s
+                                </span>
+                              </p>
+                              <p className="text-[11px] text-gray-200 dark:text-slate-400 mt-2">
+                                Pro tip: silhouette mode and custom prompts make
+                                results even better.
+                              </p>
+                            </div>
+                            <div className="flex-shrink-0 text-sm text-gray-700 dark:text-slate-300">
+                              <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-800/30 dark:text-blue-200">
+                                Premium Mode
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                       <div className="flex-1 flex justify-end gap-3">
                         {images.length > 0 && (
-                        <Badge className="gap-1.5 px-3 h-10 bg-blue-400 border text-white border-blue-500/30">
-                          <ImageIcon className="w-3.5 h-3.5" />
-                          <span className="font-bold">
-                            {images.length} Selected Images
-                          </span>
-                        </Badge>
-                      )}
-                      {completedCount > 0 && (
-                        <Badge className="gap-1.5 px-3 h-10 bg-green-500 text-white border border-green-500/30">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span className="font-bold">
-                            {completedCount} images completed
-                          </span>
-                        </Badge>
-                      )}
+                          <Badge className="gap-1.5 px-3 h-10 bg-blue-400 border text-white border-blue-500/30">
+                            <ImageIcon className="w-3.5 h-3.5" />
+                            <span className="font-bold">
+                              {images.length} Selected Images
+                            </span>
+                          </Badge>
+                        )}
+                        {completedCount > 0 && (
+                          <Badge className="gap-1.5 px-3 h-10 bg-green-500 text-white border border-green-500/30">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span className="font-bold">
+                              {completedCount} images completed
+                            </span>
+                          </Badge>
+                        )}
                       </div>
                     </div>
-                    <div className="flex justify-between text-sm font-semibold text-gray-800 dark:text-slate-200"></div>
 
-                    <div className="relative flex items-center w-full h-6 bg-gray-200 dark:bg-slate-800 rounded-full overflow-hidden shadow-inner">
-                      <div
-                        className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 transition-all duration-300 rounded-full"
-                        style={{ width: `${progress}%` }}
-                      />
-                      <span className="absolute inset-0 flex items-center justify-center text-xs">
-                        {Math.round(progress)}%
-                      </span>
-                    </div>
+                    {isProcessing && (
+                      <div className="relative flex items-center w-full h-6 bg-gray-200 dark:bg-slate-800 rounded-full overflow-hidden shadow-inner">
+                        <div
+                          className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 transition-all duration-300 rounded-full"
+                          style={{ width: `${progress}%` }}
+                        />
+                        <span className="absolute inset-0 flex items-center justify-center text-xs">
+                          {Math.round(progress)}%
+                        </span>
+                      </div>
+                    )}
 
                     <div className="flex justify-between items-center">
                       <div className="flex gap-3 text-sm font-semibold text-gray-800 dark:text-slate-200">
@@ -649,13 +773,23 @@ export default function Home() {
                           </button>
                         </div>
                         <Button
-                          onClick={exportCSV}
+                          onClick={exportAllCSVs}
                           disabled={completedCount === 0}
                           size="sm"
                           className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white h-10 px-4 font-bold shadow-lg disabled:opacity-50"
                         >
                           <Download className="w-4 h-4 mr-1.5" />
-                          Download CSV ({completedCount})
+                          Download CSVs ({selectedPlatforms.length})
+                          {selectedPlatforms.length > 1 && (
+                            <span className="ml-1 text-xs font-normal">
+                              (Multi-Platform)
+                            </span>
+                          )}
+                          {selectedPlatforms.length === 0 && (
+                            <span className="ml-1 text-xs font-normal">
+                              (No Platform Selected)
+                            </span>
+                          )}
                         </Button>
                         <Button
                           onClick={clearImages}
@@ -670,7 +804,7 @@ export default function Home() {
 
                   {/* Results Grid */}
                   <div className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
                       {results.map((result, index) => (
                         <MetadataCard
                           key={`${result.file}-${index}`}
@@ -680,6 +814,26 @@ export default function Home() {
                           copiedIndex={copiedIndex}
                           onCopy={copyToClipboard}
                           onRemove={removeResult}
+                          onUpdate={(i, updated) => {
+                            setResults((prev) =>
+                              prev.map((result, idx) =>
+                                idx === i
+                                  ? {
+                                      ...result,
+                                      title: updated.title ?? result.title,
+                                      keywords:
+                                        updated.keywords ?? result.keywords,
+                                      description:
+                                        updated.description ??
+                                        result.description,
+                                      prompt: updated.prompt ?? result.prompt,
+                                      category:
+                                        updated.category ?? result.category,
+                                    }
+                                  : result
+                              )
+                            );
+                          }}
                         />
                       ))}
                     </div>

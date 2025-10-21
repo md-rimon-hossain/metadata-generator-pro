@@ -11,7 +11,7 @@ export interface ImageData {
 }
 
 export interface MetadataConfig {
-  platform: string;
+  platform: string | string[];
   titleMinWords: number;
   titleMaxWords: number;
   descriptionMinWords: number;
@@ -81,7 +81,7 @@ const PLATFORM_PROMPTS: Record<string, string> = {
   "123rf": "Generate stock photo metadata for 123RF",
   freepik: "Generate stock photo metadata for Freepik",
   vecteezy: "Generate stock photo metadata for Vecteezy",
-  general: "Generate general stock photo metadata"
+  general: "Generate general stock photo metadata",
 };
 
 /**
@@ -99,6 +99,7 @@ export async function generateMetadataWithGemini(
   description: string;
   category: string;
   prompt: string;
+  baseModel:string;
 }>> {
   if (!apiKey || apiKey.trim().length === 0) {
     throw new Error("API key is required");
@@ -149,8 +150,11 @@ export async function generateMetadataWithGemini(
     advancedInstructions += `\n- **CUSTOM INSTRUCTIONS**: ${config.customPrompt.trim()}`;
   }
 
-  const platformPrompt =
-    PLATFORM_PROMPTS[config.platform] || PLATFORM_PROMPTS["general"];
+  if(Array.isArray(config.platform) && config.platform.length ===0){
+    config.platform = ["general"];
+  }
+
+  const platformPrompt = PLATFORM_PROMPTS[config.platform as string] ||  PLATFORM_PROMPTS["general"];
 
 // --- PASTE THIS PROMPT DIRECTLY INTO YOUR CODE ---
 const prompt = `You are an expert AI-driven metadata extraction engine for high-volume stock image agencies. Your single objective is to process the input images and generate highly optimized, production-ready metadata *strictly* adhering to all formatting and content constraints below.
@@ -178,7 +182,7 @@ Analyze these ${images.length} images and generate all metadata. Your output MUS
     * Generate the detailed, full-fidelity **Generative AI Prompt** that would perfectly recreate the original image. Include subject, composition, viewpoint, lighting, style, and color palette.
 
 **PLATFORM & ADVANCED DIRECTIVES (Strictly follow these):**
-* **Platform Focus**: ${platformPrompt}
+* **Platforms Focus**: ${platformPrompt}
 * **Indexing**: The 'imageNumber' field MUST correspond exactly to the 1-based index of the image in the input.
 
 ${advancedInstructions ? "\n**ADVANCED SETTINGS**:" + advancedInstructions : ""}
@@ -225,10 +229,10 @@ Process this task with **maximum computational efficiency and factual accuracy**
         keywords: metadata.keywords || [],
         description: metadata.description || "",
         category: metadata.category || "",
-        prompt: metadata.prompt || ""
+        prompt: metadata.prompt || "",
+        baseModel: metadata.baseModel || "leonardo"
       })
     );
-  console.log(results);
     return results;
   } catch (error: any) {
     // Handle API errors
