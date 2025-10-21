@@ -51,28 +51,28 @@ import {
 const SettingsSidebar = dynamic(() => import("@/components/settings-sidebar"), {
   ssr: false,
   loading: () => (
-    <div className="w-80 bg-white dark:bg-slate-900 animate-pulse" />
+    <div className="w-80 bg-white dark:bg-[#282A2C] animate-pulse" />
   ),
 });
 
 const MetadataCard = dynamic(() => import("@/components/metadata-card"), {
   ssr: false,
   loading: () => (
-    <div className="rounded-xl border-2 h-96 bg-gray-100 dark:bg-slate-800 animate-pulse" />
+    <div className="rounded-xl border-2 h-96 bg-gray-100 dark:bg-[#282A2C] animate-pulse" />
   ),
 });
 
 // Platform configuration
 const PLATFORMS = [
-  { id: "shutterstock", name: "Shutterstock", image: shutterStockImageIcon },
+  { id: "general", name: "General", image: generalImageIcon },
   { id: "adobe", name: "Adobe Stock", image: adobeStockImageIcon },
+  { id: "shutterstock", name: "Shutterstock", image: shutterStockImageIcon },
   { id: "depositphotos", name: "Depositphotos", image: depositPhotos },
   { id: "dreamstime", name: "Dreamstime", image: dreamsTime },
   { id: "alamy", name: "Alamy", image: alamyImageIcon },
   { id: "123rf", name: "123RF", image: Image123rfIcon },
   { id: "freepik", name: "Freepik", image: freePikIcon },
   { id: "vecteezy", name: "Vecteezy", image: vecteezyIcon },
-  { id: "general", name: "General", image: generalImageIcon },
 ];
 
 interface MetadataResult {
@@ -109,14 +109,11 @@ export default function Home() {
     new Map()
   );
   const [results, setResults] = useState<MetadataResult[]>([]);
-  const [selectedPlatform, setSelectedPlatform] =
-    useState<string>("shutterstock");
+  const [selectedPlatform, setSelectedPlatform] = useState<string>("adobe");
 
   // Processing Hook
   const { isProcessing, progress, processImages, cancelProcessing } =
     useImageProcessing();
-
-  console.log(isProcessing);
 
   // Settings State (debounced to prevent excessive re-renders)
   const [minTitleWords, setMinTitleWords] = useState(7);
@@ -337,6 +334,10 @@ export default function Home() {
     });
   }, []);
 
+  const BATCH_SIZE = 10; // Number of images per batch
+  const totalBatches = Math.ceil(images.length / BATCH_SIZE);
+  const currentBatch = Math.ceil(completedCount / BATCH_SIZE);
+
   if (!apiKeyChecked) return null;
 
   return (
@@ -370,7 +371,7 @@ export default function Home() {
         {/* API Modal removed: replaced by ApiKeyDialog */}
 
         {/* Header */}
-        <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-b border-gray-200 dark:border-slate-800 shadow-lg">
+        <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#282A2C] backdrop-blur-xl border-b border-gray-200 dark:border-slate-800">
           <div className="flex items-center justify-between px-6 py-4">
             <div className="flex items-center gap-4">
               <button
@@ -395,20 +396,6 @@ export default function Home() {
             </div>
 
             <div className="flex items-center gap-3">
-              {images.length > 0 && (
-                <Badge className="gap-1.5 px-3 py-1.5 bg-gradient-to-r from-blue-500/10 to-cyan-500/10  border text-white border-blue-500/30">
-                  <ImageIcon className="w-3.5 h-3.5" />
-                  <span className="font-bold">{images.length} images</span>
-                </Badge>
-              )}
-              {completedCount > 0 && (
-                <Badge className="gap-1.5 px-3 py-1.5 bg-green-500 text-white border border-green-500/30">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span className="font-bold">
-                    {completedCount} images completed
-                  </span>
-                </Badge>
-              )}
               <Button
                 variant="ghost"
                 size="sm"
@@ -470,7 +457,7 @@ export default function Home() {
           />
 
           {/* Main Content */}
-          <main className="flex-1 overflow-y-auto bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+          <main className="flex-1 overflow-y-auto bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-[#191919] dark:via-[#191919] dark:to-[#191919]">
             <div className="p-8 space-y-8">
               {/* Platforms */}
               <div className="space-y-4">
@@ -487,19 +474,19 @@ export default function Home() {
                     <button
                       key={platform.id}
                       onClick={() => setSelectedPlatform(platform.id)}
-                      className={`flex flex-col items-center gap-2 rounded-xl p-3 transition-all duration-300 border-2 ${
+                      className={`flex items-center gap-2 rounded-xl p-2 transition-all duration-300 border-2 ${
                         selectedPlatform === platform.id
                           ? "border-blue-500 bg-blue-50 dark:bg-blue-600/10 scale-105 shadow-lg"
                           : "border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800/50 hover:border-gray-400"
                       }`}
                     >
-                      <div className="w-20 h-20 flex items-center justify-center">
+                      <div className="w-[30px] h-[30px] flex items-center justify-center">
                         <Image
                           src={platform.image}
                           alt={platform.name}
                           width={80}
                           height={80}
-                          className="w-full h-full object-contain"
+                          className=" object-contain"
                           loading="lazy"
                         />
                       </div>
@@ -548,169 +535,141 @@ export default function Home() {
                 </div>
               ) : (
                 <>
-                  {/* Process Button */}
-                  <div className="flex gap-3">
-                    <Button
-                      onClick={handleProcessImages}
-                      disabled={
-                        isProcessing ||
-                        !apiKey.trim() ||
-                        completedCount === images.length
-                      }
-                      className="flex-1 h-14 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold text-base shadow-xl disabled:opacity-50"
-                    >
-                      {isProcessing ? (
-                        <>
-                          <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                          Processing {Math.round(progress)}%...
-                        </>
-                      ) : completedCount === images.length &&
-                        images.length > 0 ? (
-                        <>
-                          <CheckCircle2 className="w-5 h-5 mr-2" />
-                          All {images.length} Images Completed
-                        </>
-                      ) : (
-                        <>
-                          <Zap className="w-5 h-5 mr-2" />
-                          Generate Metadata for {images.length} Images
-                        </>
-                      )}
-                    </Button>
-                    <Button
-                      onClick={clearImages}
-                      variant="outline"
-                      className="border-red-300 text-red-600 hover:bg-red-50 h-14 px-4"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </Button>
-                  </div>
+                  {/* Compact Progress & Batch Info */}
 
-                  {/* Progress & Batch Info */}
-                  {isProcessing && (
-                    <div className="space-y-4 p-6 rounded-xl bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/10 border border-blue-200 dark:border-blue-800/30 animate-in fade-in duration-300">
-                      <div className="flex items-center gap-3 mb-2">
-                        <Sparkles className="w-6 h-6 text-blue-600 dark:text-blue-400 animate-spin-slow" />
-                        <span className="text-lg font-bold text-blue-700 dark:text-blue-300">
-                          Processing Images...
-                        </span>
-                      </div>
-                      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <Zap className="w-5 h-5 text-purple-500" />
-                          <span className="text-sm font-semibold text-gray-800 dark:text-slate-200">
-                            Image
-                            <span className="text-blue-600 dark:text-blue-400">
-                              {" "}
-                              {completedCount}{" "}
-                            </span>
-                            of
-                            <span className="text-blue-600 dark:text-blue-400">
-                              {" "}
-                              {images.length}{" "}
-                            </span>
+                  <div className="pb-4  mx-auto  space-y-4">
+                    <div className="flex w-full justify-between items-center gap-4 flex-wrap">
+                      <div className="flex-1"></div>
+                      <button
+                        onClick={handleProcessImages}
+                        disabled={isProcessing || !apiKey.trim()}
+                        className="flex-1 flex items-center justify-center h-10 px-6 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold text-base shadow-xl rounded-full disabled:opacity-50  gap-2 h"
+                      >
+                        {isProcessing ? (
+                          <>
+                            <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            Processing {Math.round(progress)}%...
+                          </>
+                        ) : completedCount === images.length &&
+                          images.length > 0 ? (
+                          <>
+                            <CheckCircle2 className="w-5 h-5" />
+                            All {completedCount} Images Metadata Generated
+                          </>
+                        ) : (
+                          <>
+                            <Zap className="w-5 h-5" />
+                            Ready to process {images.length} Images
+                          </>
+                        )}
+                      </button>
+                      <div className="flex-1 flex justify-end gap-3">
+                        {images.length > 0 && (
+                        <Badge className="gap-1.5 px-3 h-10 bg-blue-400 border text-white border-blue-500/30">
+                          <ImageIcon className="w-3.5 h-3.5" />
+                          <span className="font-bold">
+                            {images.length} Selected Images
                           </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Loader2 className="w-5 h-5 text-green-500 animate-spin" />
-                          <span className="text-sm font-semibold text-gray-800 dark:text-slate-200">
-                            Estimated Time Left:{" "}
-                            <span className="text-green-600 dark:text-green-400">
-                              {Math.max(
-                                0,
-                                (images.length - completedCount) * 2
-                              )}
-                              s
-                            </span>
+                        </Badge>
+                      )}
+                      {completedCount > 0 && (
+                        <Badge className="gap-1.5 px-3 h-10 bg-green-500 text-white border border-green-500/30">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span className="font-bold">
+                            {completedCount} images completed
                           </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                          <span className="text-sm font-semibold text-gray-800 dark:text-slate-200">
-                            Images Remaining:
-                            <span className="text-emerald-600 dark:text-emerald-400">
-                              {" "}
-                              {images.length - completedCount}{" "}
-                            </span>
-                          </span>
-                        </div>
-                      </div>
-                      <div className="w-full bg-gray-200 dark:bg-slate-800 rounded-full h-3 overflow-hidden shadow-inner mt-2">
-                        <div
-                          className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 transition-all duration-300 rounded-full"
-                          style={{ width: `${progress}%` }}
-                        />
-                      </div>
-                      <div className="mt-4 text-center">
-                        <span className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold text-base shadow-lg animate-pulse">
-                          <Sparkles className="w-5 h-5" />
-                          Sit back and relax—Meta Boost AI is working its magic!
-                          🍿✨
-                        </span>
-                        <p className="text-xs text-slate-500 mt-2">
-                          Feel free to grab a coffee, we'll take care of
-                          everything for you.
-                        </p>
+                        </Badge>
+                      )}
                       </div>
                     </div>
-                  )}
+                    <div className="flex justify-between text-sm font-semibold text-gray-800 dark:text-slate-200"></div>
+
+                    <div className="relative flex items-center w-full h-6 bg-gray-200 dark:bg-slate-800 rounded-full overflow-hidden shadow-inner">
+                      <div
+                        className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 transition-all duration-300 rounded-full"
+                        style={{ width: `${progress}%` }}
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center text-xs">
+                        {Math.round(progress)}%
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between items-center">
+                      <div className="flex gap-3 text-sm font-semibold text-gray-800 dark:text-slate-200">
+                        <button className="h-10 px-4 border border-white/30 rounded-4xl ">
+                          Batch:{" "}
+                          <span className="text-blue-600 dark:text-blue-400">
+                            {currentBatch}/{totalBatches}
+                          </span>
+                        </button>
+                        <button className="h-10 border border-white/30 rounded-4xl px-4 ">
+                          Images:{" "}
+                          <span className="text-green-600 dark:text-green-400">
+                            {completedCount}/{images.length}
+                          </span>
+                        </button>
+                        <button className="h-10 border border-white/30 rounded-4xl px-4 ">
+                          Remaining images:{" "}
+                          <span className="text-emerald-600 dark:text-emerald-400">
+                            {images.length - completedCount}
+                          </span>
+                        </button>
+                        <button className="h-10 border border-white/30 rounded-4xl px-4 ">
+                          Estimated Time:{" "}
+                          <span className="text-green-600 dark:text-green-400">
+                            {Math.max(0, (images.length - completedCount) * 2)}s
+                          </span>
+                        </button>
+                      </div>
+
+                      <div className="flex gap-2 items-center">
+                        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-slate-900/50 border border-gray-200 dark:border-slate-700">
+                          <Label className="text-xs text-gray-700 dark:text-slate-300 font-semibold">
+                            EPS Format
+                          </Label>
+                          <button
+                            onClick={() =>
+                              setExportFormat(
+                                exportFormat === "eps" ? "" : "eps"
+                              )
+                            }
+                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-all ${
+                              exportFormat === "eps"
+                                ? "bg-gradient-to-r from-blue-500 to-purple-500"
+                                : "bg-gray-300 dark:bg-slate-700"
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-lg transition-transform ${
+                                exportFormat === "eps"
+                                  ? "translate-x-5"
+                                  : "translate-x-0.5"
+                              }`}
+                            />
+                          </button>
+                        </div>
+                        <Button
+                          onClick={exportCSV}
+                          disabled={completedCount === 0}
+                          size="sm"
+                          className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white h-10 px-4 font-bold shadow-lg disabled:opacity-50"
+                        >
+                          <Download className="w-4 h-4 mr-1.5" />
+                          Download CSV ({completedCount})
+                        </Button>
+                        <Button
+                          onClick={clearImages}
+                          variant="outline"
+                          className="!bg-[#EE636D] h-10  px-4"
+                        >
+                          All CLEAR <Trash2 className="w-4 h-4 text-white" />{" "}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
 
                   {/* Results Grid */}
                   <div className="space-y-6">
-                    <div className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/10 border border-blue-200 dark:border-blue-800/30">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center shadow-lg">
-                          <CheckCircle2 className="w-5 h-5 text-white" />
-                        </div>
-                        <div>
-                          <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                            Generated Metadata
-                          </h3>
-                          <p className="text-xs text-gray-600 dark:text-slate-400">
-                            {completedCount} of {results.length} completed
-                          </p>
-                        </div>
-                      </div>
-                      {results.length > 0 && (
-                        <div className="flex gap-2 items-center">
-                          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-slate-900/50 border border-gray-200 dark:border-slate-700">
-                            <Label className="text-xs text-gray-700 dark:text-slate-300 font-semibold">
-                              EPS Format
-                            </Label>
-                            <button
-                              onClick={() =>
-                                setExportFormat(
-                                  exportFormat === "eps" ? "" : "eps"
-                                )
-                              }
-                              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-all ${
-                                exportFormat === "eps"
-                                  ? "bg-gradient-to-r from-blue-500 to-purple-500"
-                                  : "bg-gray-300 dark:bg-slate-700"
-                              }`}
-                            >
-                              <span
-                                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-lg transition-transform ${
-                                  exportFormat === "eps"
-                                    ? "translate-x-5"
-                                    : "translate-x-0.5"
-                                }`}
-                              />
-                            </button>
-                          </div>
-                          <Button
-                            onClick={exportCSV}
-                            disabled={completedCount === 0}
-                            size="sm"
-                            className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white h-10 px-4 font-bold shadow-lg disabled:opacity-50"
-                          >
-                            <Download className="w-4 h-4 mr-1.5" />
-                            Download CSV ({completedCount})
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {results.map((result, index) => (
                         <MetadataCard

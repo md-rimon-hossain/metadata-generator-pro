@@ -79,13 +79,12 @@ export const useImageProcessing = (): UseImageProcessingReturn => {
         imageData,
         {
           platform: config.platform,
-          titleMinWords: config.minTitleWords,
-          titleMaxWords: config.maxTitleWords,
+          titleMinWords: config.minTitleWords || 5,
+          titleMaxWords: config.maxTitleWords || 15,
           descriptionMinWords: config.minDescWords || 5,
           descriptionMaxWords: config.maxDescWords || 15,
-          keywordCount: Math.floor(
-            (config.minKeywords + config.maxKeywords) / 2
-          ),
+          keywordMinCount: config.minKeywords || 20,
+          keywordMaxCount: config.maxKeywords || 40,
           silhouetteMode: config.silhouetteMode || false,
           customPrompt: config.customPrompt || "",
           transparentBg: config.transparentBg || false,
