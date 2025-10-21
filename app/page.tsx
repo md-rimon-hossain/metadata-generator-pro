@@ -307,8 +307,8 @@ export default function Home() {
     if (results.length === 0) return;
     selectedPlatforms.forEach((platform) => {
       let csv = "";
-      let headers : any = [];
-      let rows : any = [];
+      let headers: any = [];
+      let rows: any = [];
       if (["adobe", "shutterstock"].includes(platform)) {
         headers = ['"Filename"', '"Title"', '"Keywords"'];
         rows = results
@@ -354,14 +354,16 @@ export default function Home() {
             `"${r.prompt || ""}"`,
             `"${r.baseModel || "leonardo"}"`,
           ]);
-        csv = [headers.join(";"), ...rows.map((row: any) => row.join(";"))].join(
-          "\n"
-        );
+        csv = [
+          headers.join(";"),
+          ...rows.map((row: any) => row.join(";")),
+        ].join("\n");
       }
       if (!csv) {
-        csv = [headers.join(","), ...rows.map((row : any) => row.join(","))].join(
-          "\n"
-        );
+        csv = [
+          headers.join(","),
+          ...rows.map((row: any) => row.join(",")),
+        ].join("\n");
       }
       const blob = new Blob([csv], { type: "text/csv" });
       const url = URL.createObjectURL(blob);
@@ -608,7 +610,7 @@ export default function Home() {
                       <div className="flex-1"></div>
                       <button
                         onClick={handleProcessImages}
-                        disabled={isProcessing || !apiKey.trim()}
+                        disabled={isProcessing || !apiKey.trim() || images.length === 0 || completedCount === images.length}
                         className="flex-1 flex items-center justify-center h-10 px-6 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold text-base shadow-xl rounded-full disabled:opacity-50  gap-2 h"
                       >
                         {isProcessing ? (
@@ -733,7 +735,6 @@ export default function Home() {
                               (No Platform Selected)
                             </span>
                           )}
-
                         </Button>
                         <Button
                           onClick={clearImages}
@@ -758,6 +759,23 @@ export default function Home() {
                           copiedIndex={copiedIndex}
                           onCopy={copyToClipboard}
                           onRemove={removeResult}
+                          onUpdate={(i, updated) => {
+                            setResults((prev) =>
+                              prev.map((result, idx) =>
+                                idx === i
+                                  ? {
+                                      ...result,
+                                      title: updated.title ?? result.title,
+                                      keywords: updated.keywords ?? result.keywords,
+                                      description:
+                                        updated.description ?? result.description,
+                                      prompt: updated.prompt ?? result.prompt,
+                                      category: updated.category ?? result.category,
+                                    }
+                                  : result
+                              )
+                            );
+                          }}
                         />
                       ))}
                     </div>
