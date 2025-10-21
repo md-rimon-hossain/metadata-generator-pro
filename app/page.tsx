@@ -121,8 +121,6 @@ export default function Home() {
   const { isProcessing, progress, processImages, cancelProcessing } =
     useImageProcessing();
 
-  
-
   // Settings State (debounced to prevent excessive re-renders)
   const [minTitleWords, setMinTitleWords] = useState(7);
   const [maxTitleWords, setMaxTitleWords] = useState(15);
@@ -612,7 +610,12 @@ export default function Home() {
                       <div className="flex-1"></div>
                       <button
                         onClick={handleProcessImages}
-                        disabled={isProcessing || !apiKey.trim() || images.length === 0 || completedCount === images.length}
+                        disabled={
+                          isProcessing ||
+                          !apiKey.trim() ||
+                          images.length === 0 ||
+                          completedCount === images.length
+                        }
                         className="flex-1 flex items-center justify-center h-10 px-6 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold text-base shadow-xl rounded-full disabled:opacity-50  gap-2 h"
                       >
                         {isProcessing ? (
@@ -633,6 +636,44 @@ export default function Home() {
                           </>
                         )}
                       </button>
+                      {/* Processing reassurance banner */}
+                      {isProcessing && (
+                        <div className="absolute left-1/2 transform -translate-x-1/2 top-0 z-40">
+                          <div className="max-w-3xl w-[720px] bg-[#282A2C]   border border-blue-200 dark:border-slate-700 rounded-xl shadow-2xl p-4 flex items-center gap-4">
+                            <div className="flex-shrink-0 w-12 h-12 rounded-full bg-gradient-to-br from-purple-600 to-pink-500 flex items-center justify-center text-white">
+                              <Loader2 className="w-5 h-5 animate-spin" />
+                            </div>
+                            <div className="flex-1">
+                              <p className="font-bold text-md text-white dark:text-white">
+                                Cooking premium metadata — grab a coffee ☕
+                              </p>
+                              <p className="text-xs border border-white/30 p-2 rounded-xl dark:bg-[#303030] text-white dark:text-slate-300 mt-1">
+                                <span className="font-bold">We're using our best model to generate metadata
+                                that beats other generators</span> — it may take a bit
+                                longer than the ETA, but the results are worth
+                                it. ETA:{" "}
+                                <span className="font-semibold">
+                                  {Math.max(
+                                    0,
+                                    (images.length - completedCount) * 2
+                                  )}
+                                  s
+                                </span>
+                              </p>
+                              <p className="text-[11px] text-gray-200 dark:text-slate-400 mt-2">
+                                 We got you covered with advanced features like
+                                silhouette mode, custom prompts, and more.
+                                Tailor the metadata to your needs with ease!
+                              </p>
+                            </div>
+                            <div className="flex-shrink-0 text-sm text-gray-700 dark:text-slate-300">
+                              <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-800/30 dark:text-blue-200">
+                                Premium Mode
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                       <div className="flex-1 flex justify-end gap-3">
                         {images.length > 0 && (
                           <Badge className="gap-1.5 px-3 h-10 bg-blue-400 border text-white border-blue-500/30">
@@ -768,11 +809,14 @@ export default function Home() {
                                   ? {
                                       ...result,
                                       title: updated.title ?? result.title,
-                                      keywords: updated.keywords ?? result.keywords,
+                                      keywords:
+                                        updated.keywords ?? result.keywords,
                                       description:
-                                        updated.description ?? result.description,
+                                        updated.description ??
+                                        result.description,
                                       prompt: updated.prompt ?? result.prompt,
-                                      category: updated.category ?? result.category,
+                                      category:
+                                        updated.category ?? result.category,
                                     }
                                   : result
                               )
