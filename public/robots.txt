@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://metaboostai.app/sitemap.xml
+Host: https://metaboostai.app
